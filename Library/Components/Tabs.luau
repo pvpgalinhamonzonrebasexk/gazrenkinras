@@ -33,8 +33,10 @@ local Tabs = {
     Aperto = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     Soltar = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
     Linha = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-    LarguraLinha = 3,
-    AlturaLinha = 16
+    LarguraLinha = 2,
+    AlturaLinha = 10,
+    FundoAtivo = 0.35,
+    FundoHover = 0.8
 }
 
 function Tabs.Layout(Valor)
@@ -361,7 +363,7 @@ function Tabs.CriarAba(Lateral, Tab)
     local Linha = Util.Create("Frame", {
         Name = "Line",
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 0, 0.5, 0),
+        Position = UDim2.new(0, 4, 0.5, 0),
         Size = UDim2.fromOffset(Tabs.LarguraLinha, 0),
         BackgroundColor3 = Themes.TabActive,
         BackgroundTransparency = 1,
@@ -452,13 +454,17 @@ function Tabs.CriarAba(Lateral, Tab)
     function Tab:Style()
         local Ativa = Tabs.Ativa == self
         local Cor = Themes.TabInactive
+        local Fundo = 1
 
         if Ativa then
             Cor = Themes.TabActive
+            Fundo = Tabs.FundoAtivo
         elseif self.Passando or self.Pressionado then
             Cor = Themes.TabHover
+            Fundo = Tabs.FundoHover
         end
 
+        Util.Tween(self.Button, Tabs.Transicao, { BackgroundTransparency = Fundo })
         Util.Tween(self.Label, Tabs.Transicao, { TextColor3 = Cor })
         Util.Tween(self.Icon, Tabs.Transicao, { ImageColor3 = Cor })
         Util.Tween(self.Line, Tabs.Linha, {
