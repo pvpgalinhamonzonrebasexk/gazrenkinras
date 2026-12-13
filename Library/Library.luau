@@ -1,149 +1,150 @@
--- // Github
-local Github = {
-    Repo = "pvpgalinhamonzonrebasexk/gazrenkinras",
-    Branch = "main"
-}
-
-Github.IconsUrl = "https://raw.githubusercontent.com/" .. Github.Repo .. "/refs/heads/" .. Github.Branch .. "/Assets/Icons.lua"
-Github.IconsCdn = "https://cdn.jsdelivr.net/gh/" .. Github.Repo .. "@" .. Github.Branch .. "/Assets/Icons.lua"
-
-Github.NotificationsUrl = "https://raw.githubusercontent.com/" .. Github.Repo .. "/refs/heads/" .. Github.Branch .. "/Templates/Documento/Notifications.md"
-
-Github.ElementsPath = "Library/Elements"
-Github.ElementsApi = "https://api.github.com/repos/" .. Github.Repo .. "/contents/" .. Github.ElementsPath .. "?ref=" .. Github.Branch
-Github.ElementsRaw = "https://raw.githubusercontent.com/" .. Github.Repo .. "/refs/heads/" .. Github.Branch .. "/" .. Github.ElementsPath .. "/"
-Github.ElementsCdn = "https://cdn.jsdelivr.net/gh/" .. Github.Repo .. "@" .. Github.Branch .. "/" .. Github.ElementsPath .. "/"
-Github.ElementsList = "https://data.jsdelivr.com/v1/packages/gh/" .. Github.Repo .. "@" .. Github.Branch .. "?structure=flat"
-
-Github.ThemesPath = "Themes"
-Github.ThemesApi = "https://api.github.com/repos/" .. Github.Repo .. "/contents/" .. Github.ThemesPath .. "?ref=" .. Github.Branch
-Github.ThemesRaw = "https://raw.githubusercontent.com/" .. Github.Repo .. "/refs/heads/" .. Github.Branch .. "/" .. Github.ThemesPath .. "/"
-Github.ThemesCdn = "https://cdn.jsdelivr.net/gh/" .. Github.Repo .. "@" .. Github.Branch .. "/" .. Github.ThemesPath .. "/"
-
-Github.FeaturesPath = "Features"
-
-local IconError = nil
-
-local function LoadIcons()
-    local Sources = { Github.IconsUrl, Github.IconsCdn }
-
-    for _, Url in ipairs(Sources) do
-        local Success, Result = pcall(function()
-            return loadstring(game:HttpGet(Url))()
-        end)
-
-        if Success and type(Result) == "table" and type(Result.assets) == "table" then
-            return Result.assets
-        end
-
-        local Reason = Success and "invalid icon file" or tostring(Result)
-        warn("[Ecohub] Icons: failed to load " .. Url .. " (" .. Reason .. ")")
-    end
-
-    IconError = "no icon source could be loaded"
-    return {}
-end
-
-local IconAssets = LoadIcons()
-
-local function GetIcon(Name)
-    if not Name then
-        return ""
-    end
-
-    local Asset = IconAssets["lucide-" .. Name] or IconAssets[Name]
-
-    if Asset then
-        return Asset
-    end
-
-    if string.find(Name, "rbxassetid://", 1, true) then
-        return Name
-    end
-
-    return ""
-end
-
 -- // Services
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
-local MarketplaceService = game:GetService("MarketplaceService")
-local LocalizationService = game:GetService("LocalizationService")
+local CoreGui = game:GetService("CoreGui")
 
-local env = getgenv and getgenv() or _G
-local IsTouch = UserInputService.TouchEnabled
+-- // Runtime
+local Runtime = {
+    Env = (getgenv and getgenv()) or _G,
+    Touch = UserInputService.TouchEnabled
+}
 
-local function GetPlayerGui()
-    local Player = Players.LocalPlayer
-    return Player and Player:FindFirstChildOfClass("PlayerGui")
+-- // Github
+local Github = {
+    Repo = "pvpgalinhamonzonrebasexk/gazrenkinras",
+    Branch = "main",
+    ComponentsPath = "Library/Components",
+    ElementsPath = "Library/Elements",
+    FeaturesPath = "Features",
+    IconsPath = "Assets/Icons.lua",
+    NotificationsPath = "Templates/Notification.luau"
+}
+
+function Github.Raw(Caminho)
+    return "https://raw.githubusercontent.com/" .. Github.Repo .. "/refs/heads/" .. Github.Branch .. "/" .. Caminho
 end
 
-local Config = {
-    TweenInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-    FlashInfo = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-    ToggleImage = "rbxassetid://77526194033506",
-    LoadTimeout = 45,
-    LoadRounds = 3,
-    RetryDelay = 2,
-    BuildRetries = 5,
-    BuildLateRetries = 6,
-    BuildLateDelay = 10,
-    LoadAttempts = 3,
-    WatchRetries = 4,
-    WatchDelay = 15,
-    MaxParallel = 4,
-    SaveFile = "Ecohub.json",
-    SaveDelay = 1,
-    AutoSaveInterval = 20,
-    SidebarWidth = 180,
-    TabHeight = 34,
-    TabFillTransparency = 0.3,
-    TabHoverTransparency = 0.85,
-    TabTween = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-    TabPress = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-    TabRelease = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-    TabPop = TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-    ScrollTween = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-    ScrollHold = 0.9,
-    ScrollWidth = 6,
-    RestoreFires = true,
-    ThemePrefetch = true,
-    ThemePrefetchLimit = 24,
-    ThemeText = false,
-    SectionLayout = "Default",
-    ColumnGap = 8,
-    ColumnMinWidth = 170,
-    ElementGap = 2,
-    AutoFit = true,
-    FitTween = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-    FitDelay = 0.2,
-    FitHeight = 0.85,
-    FitWidth = 80,
-    FitStart = 8,
-    FitFull = 24
+function Github.Cdn(Caminho)
+    return "https://cdn.jsdelivr.net/gh/" .. Github.Repo .. "@" .. Github.Branch .. "/" .. Caminho
+end
+
+function Github.Atualizar()
+    Github.ElementsApi = "https://api.github.com/repos/" .. Github.Repo .. "/contents/" .. Github.ElementsPath .. "?ref=" .. Github.Branch
+    Github.ElementsRaw = Github.Raw(Github.ElementsPath .. "/")
+    Github.ElementsCdn = Github.Cdn(Github.ElementsPath .. "/")
+    Github.ElementsList = "https://data.jsdelivr.com/v1/packages/gh/" .. Github.Repo .. "@" .. Github.Branch .. "?structure=flat"
+    Github.NotificationsUrl = Github.Raw(Github.NotificationsPath)
+end
+
+Github.Atualizar()
+
+-- // Themes
+local Themes = {
+    Active = Color3.fromRGB(240, 240, 240),
+    Inactive = Color3.fromRGB(165, 165, 165),
+    Dim = Color3.fromRGB(115, 115, 115),
+    Accent = Color3.fromRGB(42, 42, 42),
+    Field = Color3.fromRGB(34, 34, 34),
+    Border = Color3.fromRGB(55, 55, 55),
+    BorderHover = Color3.fromRGB(88, 88, 88),
+    Palette = Color3.fromRGB(28, 28, 28),
+    Background = Color3.fromRGB(24, 24, 24),
+    Divider = Color3.fromRGB(50, 50, 50),
+    Subtitle = Color3.fromRGB(150, 150, 150),
+    Placeholder = Color3.fromRGB(110, 110, 110),
+    Text = Color3.fromRGB(230, 230, 230),
+    TabActive = Color3.fromRGB(255, 255, 255),
+    TabInactive = Color3.fromRGB(145, 145, 145),
+    TabHover = Color3.fromRGB(200, 200, 200),
+    GradientTop = Color3.fromRGB(38, 38, 38),
+    GradientBottom = Color3.fromRGB(25, 25, 25),
+    Name = Color3.fromRGB(241, 241, 241)
 }
 
-local ElementIcons = {
-    button = "mouse-pointer-click",
-    checkbox = "toggle-right",
-    toggle = "toggle-right",
-    slider = "sliders-horizontal",
-    dropdown = "chevrons-up-down",
-    colorpicker = "palette",
-    paragraph = "align-left",
-    Hologram = "palette"
+-- // Icons
+local Icons = {
+    Assets = {},
+    Pronto = false,
+    Erro = nil
 }
 
-local ElementAliases = { toggle = "checkbox", colorpick = "colorpicker" }
+function Icons.Carregar()
+    local Fontes = { Github.Raw(Github.IconsPath), Github.Cdn(Github.IconsPath) }
 
-local ElementDefaults = { "Button", "Checkbox", "Toggle", "Slider", "Paragraph", "Dropdown", "ColorPicker", "Hologram" }
+    for _, Url in ipairs(Fontes) do
+        local Sucesso, Resultado = pcall(function()
+            return loadstring(game:HttpGet(Url))()
+        end)
+
+        if Sucesso and type(Resultado) == "table" and type(Resultado.assets) == "table" then
+            return Resultado.assets
+        end
+
+        local Motivo = Sucesso and "invalid icon file" or tostring(Resultado)
+        warn("[Ecohub] Icons: failed to load " .. Url .. " (" .. Motivo .. ")")
+    end
+
+    Icons.Erro = "no icon source could be loaded"
+
+    return {}
+end
+
+function Icons.Garantir()
+    if Icons.Pronto then
+        return
+    end
+
+    Icons.Pronto = true
+    Icons.Assets = Icons.Carregar()
+end
+
+function Icons.Obter(Nome)
+    if not Nome then
+        return ""
+    end
+
+    Icons.Garantir()
+
+    local Asset = Icons.Assets["lucide-" .. Nome] or Icons.Assets[Nome]
+
+    if Asset then
+        return Asset
+    end
+
+    if string.find(Nome, "rbxassetid://", 1, true) then
+        return Nome
+    end
+
+    return ""
+end
+
+function Icons.Criar(Pai, Nome, Tamanho, Cor)
+    local Imagem = Icons.Obter(Nome)
+
+    if Imagem == "" then
+        Imagem = Icons.Obter("circle")
+    end
+
+    local Icone = Instance.new("ImageLabel")
+    Icone.Name = "Icon"
+    Icone.Size = UDim2.fromOffset(Tamanho, Tamanho)
+    Icone.BackgroundTransparency = 1
+    Icone.Image = Imagem
+    Icone.ImageColor3 = Cor
+    Icone.Parent = Pai
+
+    return Icone
+end
 
 -- // Util
-local Util = {}
-
-Util.Owners = setmetatable({}, { __mode = "k" })
+local Util = {
+    Info = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    Owners = setmetatable({}, { __mode = "k" }),
+    Acentos = { a = "àáâãäå", c = "ç", e = "èéêë", i = "ìíîï", n = "ñ", o = "òóôõö", u = "ùúûü", y = "ý" },
+    Mapa = nil
+}
 
 function Util.Create(ClassName, Props, Parent)
     local Object = Instance.new(ClassName)
@@ -196,19 +197,7 @@ function Util.Tween(Object, Info, Goals)
 end
 
 function Util.Icon(Parent, Name, Size, Color)
-    local Image = GetIcon(Name)
-
-    if Image == "" then
-        Image = GetIcon("circle")
-    end
-
-    return Util.Create("ImageLabel", {
-        Name = "Icon",
-        Size = UDim2.fromOffset(Size, Size),
-        BackgroundTransparency = 1,
-        Image = Image,
-        ImageColor3 = Color
-    }, Parent)
+    return Icons.Criar(Parent, Name, Size, Color)
 end
 
 function Util.IsPress(Input)
@@ -219,40 +208,32 @@ function Util.IsMove(Input)
     return Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch
 end
 
-local FoldMap = {}
+function Util.Preparar()
+    local Mapa = {}
 
-for Base, Letters in pairs({ a = "àáâãäå", c = "ç", e = "èéêë", i = "ìíîï", n = "ñ", o = "òóôõö", u = "ùúûü", y = "ý" }) do
-    for _, Code in utf8.codes(Letters) do
-        FoldMap[utf8.char(Code)] = Base
-        FoldMap[utf8.char(Code - 32)] = Base
-    end
-end
-
-FoldMap[utf8.char(255)] = "y"
-
-function Util.Fold(Text)
-    Text = string.lower(tostring(Text))
-
-    if string.find(Text, "\195", 1, true) then
-        Text = string.gsub(Text, "\195[\128-\191]", FoldMap)
-    end
-
-    return Text
-end
-
-function Util.Contains(Text, Query)
-    for Word in string.gmatch(Query, "%S+") do
-        if not string.find(Text, Word, 1, true) then
-            return false
+    for Base, Letras in pairs(Util.Acentos) do
+        for _, Codigo in utf8.codes(Letras) do
+            Mapa[utf8.char(Codigo)] = Base
+            Mapa[utf8.char(Codigo - 32)] = Base
         end
     end
 
-    return true
+    Mapa[utf8.char(255)] = "y"
+    Util.Mapa = Mapa
 end
 
-function Util.ResolveKey(Name)
-    local Key = string.lower(tostring(Name))
-    return ElementAliases[Key] or Key
+function Util.Fold(Text)
+    if not Util.Mapa then
+        Util.Preparar()
+    end
+
+    Text = string.lower(tostring(Text))
+
+    if string.find(Text, "\195", 1, true) then
+        Text = string.gsub(Text, "\195[\128-\191]", Util.Mapa)
+    end
+
+    return Text
 end
 
 function Util.Prepare(Source, Header)
@@ -267,12 +248,14 @@ function Http.Get(Url)
     local Failure = "request failed"
     local Success, Body = pcall(game.HttpGet, game, Url)
 
-    if Success and type(Body) == "string" and Body ~= "" then
+    if Success and type(Body) == "string" and Body ~= "" and Body ~= "404: Not Found" then
         return Body
     end
 
     if not Success then
         Failure = tostring(Body)
+    elseif Body == "404: Not Found" then
+        Failure = "HTTP 404"
     end
 
     local Requester = nil
@@ -414,99 +397,69 @@ function Http.Race(urls, validate, options)
     return nil, state.Reason or "download timed out", gone
 end
 
--- // Protection
-local Protection = {}
+-- // Source
+local Source = {}
 
-local _ProtRunService = game:GetService("RunService")
-local _ProtLocalPlayer = Players.LocalPlayer
-
-local _AntiAfkConn = nil
-local _AfkTimer = 0
-local _ANTI_AFK_INTERVAL = 60
-
-local function _isExecFunc(fn)
-    if type(fn) ~= "function" then
-        return false
-    end
-
-    local checks = {
-        function()
-            return type(isexecutorclosure) == "function" and isexecutorclosure(fn)
-        end,
-        function()
-            return type(isourclosure) == "function" and isourclosure(fn)
-        end,
-        function()
-            return type(islclosure) == "function" and not islclosure(fn)
-        end,
+function Source.Build(repo, branch, path)
+    path = string.gsub(tostring(path or ""), "^/+", "")
+    path = string.gsub(path, "/+$", "")
+    local prefix = path ~= "" and (path .. "/") or ""
+    return {
+        Repo = repo,
+        Branch = branch,
+        Path = path,
+        Prefix = prefix,
+        Raw = "https://raw.githubusercontent.com/" .. repo .. "/refs/heads/" .. branch .. "/" .. prefix,
+        Cdn = "https://cdn.jsdelivr.net/gh/" .. repo .. "@" .. branch .. "/" .. prefix,
+        Tree = "https://api.github.com/repos/" .. repo .. "/git/trees/" .. branch .. "?recursive=1",
+        List = "https://data.jsdelivr.com/v1/packages/gh/" .. repo .. "@" .. branch .. "?structure=flat",
+        Flat = "https://data.jsdelivr.com/v1/package/gh/" .. repo .. "@" .. branch .. "/flat"
     }
-
-    for _, check in ipairs(checks) do
-        local ok, result = pcall(check)
-
-        if ok and result then
-            return true
-        end
-    end
-
-    return false
 end
 
-function Protection.DisableSignalConnections(signal)
-    if type(getconnections) ~= "function" or not signal then
-        return
+function Source.Parse(url)
+    url = string.match(tostring(url), "^[^%?#]+") or ""
+    local owner, repo, branch, path = string.match(url, "github%.com/([^/]+)/([^/]+)/tree/([^/]+)/?(.*)$")
+    if not owner then
+        owner, repo, branch, path = string.match(url, "github%.com/([^/]+)/([^/]+)/blob/([^/]+)/?(.*)$")
     end
-
-    local ok, conns = pcall(getconnections, signal)
-
-    if not ok or type(conns) ~= "table" then
-        return
+    if not owner then
+        owner, repo, branch, path = string.match(url, "raw%.githubusercontent%.com/([^/]+)/([^/]+)/refs/heads/([^/]+)/?(.*)$")
     end
-
-    for _, conn in ipairs(conns) do
-        pcall(function()
-            if conn.LuaConnection and not _isExecFunc(conn.Function) then
-                conn:Disable()
-            end
-        end)
+    if not owner then
+        owner, repo, branch, path = string.match(url, "raw%.githubusercontent%.com/([^/]+)/([^/]+)/([^/]+)/?(.*)$")
     end
+    if not owner then
+        return nil
+    end
+    return Source.Build(owner .. "/" .. repo, branch, path)
 end
 
-function Protection.StartAntiAfk()
-    if _AntiAfkConn then
-        return
-    end
-
-    _AntiAfkConn = _ProtRunService.Heartbeat:Connect(function(dt)
-        _AfkTimer = _AfkTimer + dt
-
-        if _AfkTimer >= _ANTI_AFK_INTERVAL then
-            _AfkTimer = 0
-            Protection.DisableSignalConnections(_ProtLocalPlayer.Idled)
-        end
-    end)
+function Source.Urls(repo, branch, file, stamp)
+    stamp = stamp or ""
+    return {
+        "https://raw.githubusercontent.com/" .. repo .. "/refs/heads/" .. branch .. "/" .. file .. stamp,
+        "https://github.com/" .. repo .. "/raw/" .. branch .. "/" .. file .. stamp,
+        "https://raw.githack.com/" .. repo .. "/" .. branch .. "/" .. file,
+        "https://cdn.statically.io/gh/" .. repo .. "/" .. branch .. "/" .. file,
+        "https://cdn.jsdelivr.net/gh/" .. repo .. "@" .. branch .. "/" .. file,
+        "https://fastly.jsdelivr.net/gh/" .. repo .. "@" .. branch .. "/" .. file,
+        "https://gcore.jsdelivr.net/gh/" .. repo .. "@" .. branch .. "/" .. file,
+        "https://testingcf.jsdelivr.net/gh/" .. repo .. "@" .. branch .. "/" .. file
+    }
 end
 
-function Protection.StopAntiAfk()
-    if _AntiAfkConn then
-        _AntiAfkConn:Disconnect()
-        _AntiAfkConn = nil
-    end
-
-    _AfkTimer = 0
-end
-
-function Protection.Apply(window, options)
-    Protection.DisableSignalConnections(_ProtLocalPlayer.Idled)
-    Protection.StartAntiAfk()
-end
-
-function Protection.Destroy()
-    Protection.StopAntiAfk()
-end
 
 -- // Notifications
-local Notifications = { Module = (nil :: any), Loading = false, Failed = false, Queue = ({} :: { any }), Duration = 8, MaxText = 220, MaxQueue = 20 }
+local Notifications = {
+    Module = nil,
+    Loading = false,
+    Failed = false,
+    Queue = {},
+    Duration = 8,
+    MaxText = 220,
+    MaxQueue = 20
+}
 
 function Notifications.Send(Options)
     local Module = Notifications.Module
@@ -577,7 +530,7 @@ function Notifications.Load()
     end)
 end
 
-local function Report(Title, Detail, Kind)
+function Notifications.Report(Title, Detail, Kind)
     local Message = tostring(Detail)
     local Short = Message
 
@@ -596,2467 +549,1280 @@ local function Report(Title, Detail, Kind)
     })
 end
 
-if IconError then
-    Report("Icons failed", IconError)
+-- // Destino
+local Destino = {}
+
+function Destino.Obter()
+    local Alvo = (gethui and gethui()) or CoreGui
+
+    if not pcall(function() return Alvo.Name end) then
+        Alvo = Players.LocalPlayer:WaitForChild("PlayerGui")
+    end
+
+    return Alvo
 end
 
--- // Locale
-local Locale = {
-    Lang = nil,
-    Version = 0,
-    States = {},
-    Custom = {},
-    Records = setmetatable({}, { __mode = "k" }),
-    Roots = setmetatable({}, { __mode = "k" }),
-    Listeners = {},
-    NextListener = 0
+function Destino.PlayerGui()
+    local Jogador = Players.LocalPlayer
+    return Jogador and Jogador:FindFirstChildOfClass("PlayerGui")
+end
+
+-- // Components
+local Components = {
+    Arquivos = {
+        Language = { "language", "Language", "languages", "Languages" },
+        Elements = { "Elements", "elements" },
+        Tabs = { "Tabs", "tabs" }
+    },
+    Extensoes = { ".luau", ".lua" },
+    Cabecalho = "local Context = ...; ",
+    Language = nil,
+    Elements = nil,
+    Tabs = nil,
+    Contexto = nil
 }
 
-local TEXT_PROPERTIES = { TextLabel = "Text", TextButton = "Text", TextBox = "PlaceholderText" }
-local WIDE_LETTERS = "[\195-\197\208-\219\224\227-\237]"
-
-Locale.Fold = Util.Fold
-
-function Locale.GetId()
-    local player = Players.LocalPlayer
-    local readers = {
-        function()
-            return player and player.LocaleId
-        end,
-        function()
-            return LocalizationService.RobloxLocaleId
-        end,
-        function()
-            return LocalizationService.SystemLocaleId
-        end
-    }
-    for _, read in ipairs(readers) do
-        local ok, id = pcall(read)
-        if ok and type(id) == "string" and id ~= "" then
-            return string.lower(id)
-        end
-    end
-    return nil
-end
-
-function Locale.Detect()
-    local id = Locale.GetId()
-    if id then
-        Locale.Detected = string.match(id, "^([^%-_]+)") or "en"
-    end
-    return Locale.Detected
-end
-
-function Locale.GetLang()
-    return Locale.Lang or Locale.Detected or Locale.Detect() or "en"
-end
-
-function Locale.Watch(maid)
-    local function update()
-        local before = Locale.Detected
-        Locale.Detected = nil
-        Locale.Detect()
-        if Locale.Detected ~= before and not Locale.Lang then
-            Locale.Refresh()
-        end
-    end
-    local player = Players.LocalPlayer
-    if player then
-        maid:Connect(player:GetPropertyChangedSignal("LocaleId"), update)
-    end
-    for _, name in ipairs({ "RobloxLocaleId", "SystemLocaleId" }) do
-        local ok, signal = pcall(function()
-            return LocalizationService:GetPropertyChangedSignal(name)
-        end)
-        if ok and signal then
-            maid:Connect(signal, update)
-        end
-    end
-    task.spawn(function()
-        local tries = 0
-        while not Locale.GetId() and tries < 20 do
-            tries = tries + 1
-            task.wait(0.5)
-        end
-        update()
-    end)
-end
-
-function Locale.SetLang(lang)
-    local code = nil
-    if type(lang) == "string" then
-        code = string.match(string.lower(lang), "^([^%-_]+)")
-    end
-    if code == "auto" then
-        code = nil
-    end
-    Locale.Lang = code
-    Locale.Refresh()
-end
-
-function Locale.Is(lang)
-    return Locale.GetLang() == string.lower(tostring(lang))
-end
-
-function Locale.Upper(text)
-    text = string.upper(text)
-    if not string.find(text, "\195", 1, true) then
-        return text
-    end
-    return (string.gsub(text, "\195([\160-\190])", function(byte)
-        local code = string.byte(byte)
-        if code == 183 then
-            return nil
-        end
-        return "\195" .. string.char(code - 32)
-    end))
-end
-
-function Locale.Adapt(source, translated)
-    if not string.find(source, "%l") then
-        if string.find(source, "%u") then
-            return Locale.Upper(translated)
-        end
-        return translated
-    end
-    if string.find(source, "^%l") then
-        return (string.gsub(translated, "^%u", string.lower))
-    end
-    return translated
-end
-
-function Locale.State(lang)
-    local state = Locale.States[lang]
-    if state ~= nil then
-        return state or nil
-    end
-
-    local index = {}
-    local count = 0
-    local longest = 1
-
-    local function put(key, value)
-        key = string.lower(key)
-        if index[key] == nil then
-            count = count + 1
-        end
-        index[key] = value
-        local words = select(2, string.gsub(key, "%S+", ""))
-        if words > longest then
-            longest = math.min(words, 6)
-        end
-    end
-
-    for key, value in pairs(Locale.Custom[lang] or {}) do
-        put(key, value)
-    end
-
-    if count == 0 then
-        Locale.States[lang] = false
-        return nil
-    end
-
-    state = { Index = index, Max = longest, Cache = {}, Miss = {}, MissCount = 0 }
-    Locale.States[lang] = state
-    return state
-end
-
-function Locale.IsActive()
-    return Locale.GetLang() ~= "en"
-end
-
-function Locale.Resolve(state, text, lang)
-    local direct = state.Index[string.lower(text)]
-    if direct then
-        return Locale.Adapt(text, direct)
-    end
-
-    if string.find(text, "<", 1, true) and string.find(text, ">", 1, true) then
-        local parts = {}
-        local cursor = 1
-        local tagged = false
-        for first, after in string.gmatch(text, "()%b<>()") do
-            tagged = true
-            if first > cursor then
-                parts[#parts + 1] = Locale.Translate(string.sub(text, cursor, first - 1))
-            end
-            parts[#parts + 1] = string.sub(text, first, after - 1)
-            cursor = after
-        end
-        if tagged then
-            if cursor <= #text then
-                parts[#parts + 1] = Locale.Translate(string.sub(text, cursor))
-            end
-            return table.concat(parts)
-        end
-    end
-
-    local words = {}
-    for first, _, after in string.gmatch(text, "()(%a[%w']*)()") do
-        words[#words + 1] = { first, after - 1 }
-        if #words > 6 then
-            return text
-        end
-    end
-
-    local total = #words
-    if total == 0 then
-        return text
-    end
-
-    local joinable = {}
-    for position = 1, total - 1 do
-        joinable[position] = string.sub(text, words[position][2] + 1, words[position + 1][1] - 1) == " "
-    end
-
-    local parts = {}
-    local cursor = 1
-    local changed = false
-    local position = 1
-
-    while position <= total do
-        local reach = 1
-        while reach < state.Max and position + reach <= total and joinable[position + reach - 1] do
-            reach = reach + 1
-        end
-
-        local matched = false
-        for span = reach, 1, -1 do
-            local first = words[position][1]
-            local last = words[position + span - 1][2]
-            local piece = string.sub(text, first, last)
-            local hit = state.Index[string.lower(piece)]
-            if hit then
-                parts[#parts + 1] = string.sub(text, cursor, first - 1)
-                parts[#parts + 1] = Locale.Adapt(piece, hit)
-                cursor = last + 1
-                position = position + span
-                changed = true
-                matched = true
-                break
-            end
-        end
-
-        if not matched then
-            position = position + 1
-        end
-    end
-
-    if not changed then
-        return text
-    end
-    parts[#parts + 1] = string.sub(text, cursor)
-    return table.concat(parts)
-end
-
-function Locale.TranslateTagged(text)
-    local parts, cursor, tagged = {}, 1, false
-    for first, after in string.gmatch(text, "()%b<>()") do
-        tagged = true
-        if first > cursor then
-            parts[#parts + 1] = Locale.Translate(string.sub(text, cursor, first - 1))
-        end
-        parts[#parts + 1] = string.sub(text, first, after - 1)
-        cursor = after
-    end
-    if not tagged then
-        return nil
-    end
-    if cursor <= #text then
-        parts[#parts + 1] = Locale.Translate(string.sub(text, cursor))
-    end
-    return table.concat(parts)
-end
-
-function Locale.Translate(text)
-    if type(text) ~= "string" or text == "" then
-        return text
-    end
-    local lang = Locale.GetLang()
-    if lang == "en" or (not string.find(text, "%a") and not string.find(text, WIDE_LETTERS)) then
-        return text
-    end
-
-    local state = Locale.State(lang)
-    if state then
-        local cached = state.Cache[text]
-        if cached then
-            return cached
-        end
-        local direct = state.Index[string.lower(text)]
-        if direct then
-            local result = Locale.Adapt(text, direct)
-            state.Cache[text] = result
-            return result
-        end
-    end
-
-    if string.find(text, "<", 1, true) and string.find(text, ">", 1, true) then
-        local tagged = Locale.TranslateTagged(text)
-        if tagged then
-            return tagged
-        end
-    end
-
-    local roblox = Locale.Roblox
-    if roblox then
-        local result = roblox.Get(text, lang)
-        if result then
-            return result
-        end
-    end
-
-    local machine = Locale.Machine
-    if machine then
-        local result = machine.Get(text, lang)
-        if result then
-            return result
-        end
-    end
-
-    if state then
-        return Locale.Resolve(state, text, lang)
-    end
-    return text
-end
-
-function Locale.Add(lang, map, silent)
-    if type(lang) ~= "string" or type(map) ~= "table" then
-        return false
-    end
-    lang = string.lower(lang)
-    lang = string.match(lang, "^([^%-_]+)") or lang
-
-    local custom = Locale.Custom[lang]
-    if not custom then
-        custom = {}
-        Locale.Custom[lang] = custom
-    end
-    for key, value in pairs(map) do
-        if type(key) == "string" and type(value) == "string" then
-            custom[key] = value
-        elseif type(value) == "table" and type(value[1]) == "string" and type(value[2]) == "string" then
-            custom[value[1]] = value[2]
-        end
-    end
-
-    Locale.States[lang] = nil
-    if not silent then
-        Locale.Refresh()
-    end
-    return true
-end
-
-function Locale.AddMany(languages)
-    if type(languages) ~= "table" then
-        return false
-    end
-    for lang, map in pairs(languages) do
-        Locale.Add(lang, map, true)
-    end
-    Locale.Refresh()
-    return true
-end
-
-function Locale.Paint(instance, property, record)
-    local translated = Locale.Translate(record.Source)
-    if record.Transform then
-        translated = record.Transform(translated)
-    end
-    record.Applied = translated
-    if instance[property] ~= translated then
-        instance[property] = translated
-    end
-end
-
-function Locale.Bind(instance, property, transform)
-    local records = Locale.Records[instance]
-    if not records then
-        records = {}
-        Locale.Records[instance] = records
-    end
-    if records[property] then
-        return
-    end
-
-    local record = { Source = instance[property], Applied = nil, Transform = transform }
-    records[property] = record
-    Locale.Paint(instance, property, record)
-
-    instance:GetPropertyChangedSignal(property):Connect(function()
-        local text = instance[property]
-        if text == record.Applied then
-            return
-        end
-        record.Source = text
-        Locale.Paint(instance, property, record)
-    end)
-end
-
-function Locale.BindInstance(instance)
-    local property = TEXT_PROPERTIES[instance.ClassName]
-    if not property then
-        return
-    end
-    if instance.ClassName ~= "TextLabel" and instance[property] == "" then
-        return
-    end
-    Locale.Bind(instance, property)
-end
-
-function Locale.Scan(root, entry)
-    if entry.Done then
-        return
-    end
-    if not root.Parent then
-        Locale.Roots[root] = nil
-        return
-    end
-    entry.Done = true
-    Locale.BindInstance(root)
-    for _, descendant in ipairs(root:GetDescendants()) do
-        Locale.BindInstance(descendant)
-    end
-    root.DescendantAdded:Connect(Locale.BindInstance)
-end
-
-function Locale.Attach(root)
-    if Locale.Roots[root] then
-        return
-    end
-    local entry = { Done = false }
-    Locale.Roots[root] = entry
-    if Locale.IsActive() then
-        Locale.Scan(root, entry)
-    end
-end
-
-function Locale.OnChange(callback)
-    Locale.NextListener = Locale.NextListener + 1
-    local id = Locale.NextListener
-    Locale.Listeners[id] = callback
-    return function()
-        Locale.Listeners[id] = nil
-    end
-end
-
-function Locale.Refresh()
-    Locale.Version = Locale.Version + 1
-
-    for instance, records in pairs(Locale.Records) do
-        for property, record in pairs(records) do
-            Locale.Paint(instance, property, record)
-        end
-    end
-
-    if Locale.IsActive() then
-        for root, entry in pairs(Locale.Roots) do
-            if not entry.Done then
-                Locale.Scan(root, entry)
-            end
-        end
-    end
-
-    for _, listener in pairs(Locale.Listeners) do
-        task.spawn(pcall, listener)
-    end
-end
-
-local Roblox = { Translator = nil, Lang = nil, Loading = false, Cache = {}, Count = 0 }
-Locale.Roblox = Roblox
-
-function Roblox.Load()
-    if Roblox.Translator or Roblox.Loading then
-        return
-    end
-    Roblox.Loading = true
-    task.spawn(function()
-        local ok, translator = pcall(function()
-            return LocalizationService:GetTranslatorForPlayerAsync(Players.LocalPlayer)
-        end)
-        Roblox.Loading = false
-        if not ok or not translator then
-            return
-        end
-        local readable, id = pcall(function()
-            return translator.LocaleId
-        end)
-        if not readable or type(id) ~= "string" then
-            return
-        end
-        Roblox.Lang = string.match(string.lower(id), "^([^%-_]+)")
-        Roblox.Translator = translator
-        Roblox.Cache = {}
-        Roblox.Count = 0
-        Locale.Refresh()
-    end)
-end
-
-function Roblox.Get(text, lang)
-    local translator = Roblox.Translator
-    if not translator or Roblox.Lang ~= lang then
-        return nil
-    end
-    local cached = Roblox.Cache[text]
-    if cached ~= nil then
-        return cached or nil
-    end
-    if Roblox.Count > 2000 then
-        Roblox.Cache = {}
-        Roblox.Count = 0
-    end
-    Roblox.Count = Roblox.Count + 1
-    local ok, result = pcall(translator.Translate, translator, GetPlayerGui(), text)
-    if ok and type(result) == "string" and result ~= "" and result ~= text then
-        Roblox.Cache[text] = result
-        return result
-    end
-    Roblox.Cache[text] = false
-    return nil
-end
-
-local Machine = {
-    Cache = {},
-    Queue = {},
-    Queued = {},
-    Failed = {},
-    Active = 0,
-    Limit = 6,
-    Retries = 4,
-    Cooldown = 20,
-    BatchSize = 30,
-    BatchChars = 1000,
-    SingleChars = 200,
-    Waiting = false,
-    Recovering = false,
-    Ready = false,
-    Saves = nil
+Components.Validos = {
+    Language = function(Modulo) return type(Modulo.Translate) == "function" end,
+    Elements = function(Modulo) return Modulo.Registry ~= nil and Modulo.Builder ~= nil end,
+    Tabs = function(Modulo) return type(Modulo.Adicionar) == "function" end
 }
-Locale.Machine = Machine
 
-local MACHINE_CODES = { zh = "zh-CN", he = "iw", fil = "tl" }
-local MACHINE_HOSTS = { "translate.googleapis.com", "translate.google.com" }
+Components.Fallback = {
+    Roblox = { Load = function() end, Get = function() end },
+    Translate = function(Texto) return Texto end,
+    Upper = function(Texto) return string.upper(Texto) end,
+    Bind = function() end,
+    BindInstance = function() end,
+    Attach = function() end,
+    Watch = function() end,
+    Refresh = function() end,
+    SetLang = function() end,
+    GetLang = function() return "en" end,
+    Is = function(Lang) return Lang == "en" end,
+    IsActive = function() return false end,
+    Add = function() return false end,
+    AddMany = function() return false end,
+    OnChange = function() return function() end end
+}
 
-function Machine.Load()
-    if Machine.Ready then
-        return
+Components.Locale = setmetatable({}, {
+    __index = function(_, Chave)
+        local Atual = Components.Language or Components.Fallback
+        return Atual[Chave] or Components.Fallback[Chave]
     end
-    local saves = Machine.Saves
-    if not saves or not saves.Data then
-        return
-    end
-    Machine.Ready = true
-    local data = saves.Data
-    if type(data.Translations) ~= "table" then
-        data.Translations = {}
-    end
-    Machine.Cache = data.Translations
-end
+})
 
-function Machine.Attach(saves)
-    Machine.Saves = saves
-    Machine.Ready = false
-    Machine.Load()
-end
-
-function Machine.Trim(text)
-    return (string.gsub(string.gsub(text, "^%s+", ""), "%s+$", ""))
-end
-
-function Machine.Template(text)
-    local numbers = {}
-    local template = string.gsub(text, "%d+", function(number)
-        numbers[#numbers + 1] = number
-        return "{" .. #numbers .. "}"
-    end)
-    return template, numbers
-end
-
-function Machine.Restore(text, numbers)
-    return (string.gsub(text, "{%s*(%d+)%s*}", function(index)
-        return numbers[tonumber(index)]
-    end))
-end
-
-function Machine.Valid(text, slots)
-    local found = 0
-    for index in string.gmatch(text, "{%s*(%d+)%s*}") do
-        local number = tonumber(index)
-        if not number or number < 1 or number > slots then
-            return false
-        end
-        found = found + 1
-    end
-    return found == slots
-end
-
-function Machine.Chunks(text)
-    if #text <= 300 then
-        return { text }
-    end
-    local chunks, current = {}, ""
-    for sentence in string.gmatch(text, "[^%.!?\n]*[%.!?\n]*%s*") do
-        if sentence ~= "" then
-            if #current + #sentence > 300 and current ~= "" then
-                chunks[#chunks + 1] = current
-                current = ""
-            end
-            current = current .. sentence
-        end
-    end
-    if current ~= "" then
-        chunks[#chunks + 1] = current
-    end
-    return chunks
-end
-
-function Machine.Request(text, code)
-    local failure = "request failed"
-    local query = HttpService:UrlEncode(text)
-    for _, host in ipairs(MACHINE_HOSTS) do
-        local url = "https://" .. host .. "/translate_a/single?client=gtx&sl=auto&tl=" .. code .. "&dt=t&q=" .. query
-        local ok, body = pcall(Http.Get, url)
-        if ok then
-            local parsed, data = pcall(HttpService.JSONDecode, HttpService, body)
-            if parsed and type(data) == "table" and type(data[1]) == "table" then
-                local pieces = {}
-                for _, segment in ipairs(data[1]) do
-                    if type(segment) == "table" and type(segment[1]) == "string" then
-                        pieces[#pieces + 1] = segment[1]
-                    end
-                end
-                local joined = table.concat(pieces)
-                if joined ~= "" then
-                    return joined
-                end
-                failure = "empty translation"
-            else
-                failure = "invalid response"
-            end
-        else
-            failure = tostring(body)
-        end
-    end
-    error(failure, 0)
-end
-
-function Machine.FetchOne(text, lang)
-    local code = MACHINE_CODES[lang] or lang
-    local result = ""
-    for _, chunk in ipairs(Machine.Chunks(text)) do
-        local piece = Machine.Request(chunk, code)
-        if result ~= "" and not string.find(result, "%s$") and not string.find(piece, "^%s") then
-            result = result .. " "
-        end
-        result = result .. piece
-    end
-    result = Machine.Trim(result)
-    if result == "" then
-        error("empty translation", 0)
-    end
-    return result
-end
-
-function Machine.FetchBatch(jobs, lang)
-    local code = MACHINE_CODES[lang] or lang
-    local lines = {}
-    for index, job in ipairs(jobs) do
-        lines[index] = job.Text
-    end
-    local joined = Machine.Trim(Machine.Request(table.concat(lines, "\n"), code))
-    local results = {}
-    for line in string.gmatch(joined .. "\n", "([^\n]*)\n") do
-        results[#results + 1] = Machine.Trim(line)
-    end
-    if #results ~= #jobs then
-        return nil
-    end
-    for _, line in ipairs(results) do
-        if line == "" then
-            return nil
-        end
-    end
-    return results
-end
-
-function Machine.Schedule()
-    if Machine.Waiting then
-        return
-    end
-    Machine.Waiting = true
-    task.delay(0.1, function()
-        Machine.Waiting = false
-        Locale.Refresh()
-    end)
-end
-
-function Machine.Recover()
-    if Machine.Recovering then
-        return
-    end
-    Machine.Recovering = true
-    task.delay(Machine.Cooldown + 1, function()
-        Machine.Recovering = false
-        if Locale.IsActive() then
-            Locale.Refresh()
-        end
-    end)
-end
-
-function Machine.Store(lang, key, result)
-    local bucket = Machine.Cache[lang]
-    if type(bucket) ~= "table" then
-        bucket = {}
-        Machine.Cache[lang] = bucket
-    end
-    bucket[key] = result
-    if Machine.Saves then
-        Machine.Saves:Queue()
-    end
-    Machine.Schedule()
-end
-
-function Machine.Fail(job)
-    if not Machine.Queued[job.Key] then
-        return
-    end
-    job.Attempts = (job.Attempts or 0) + 1
-    if job.Attempts < Machine.Retries then
-        task.delay(job.Attempts * 1.5, function()
-            Machine.Queue[#Machine.Queue + 1] = job
-            Machine.Start()
-        end)
-        return
-    end
-    Machine.Queued[job.Key] = nil
-    Machine.Failed[job.Key] = os.clock()
-    Machine.Recover()
-end
-
-function Machine.Batchable(job)
-    return #job.Text <= Machine.SingleChars and not string.find(job.Text, "\n", 1, true)
-end
-
-function Machine.Take()
-    local first = table.remove(Machine.Queue, 1)
-    if not first then
-        return nil
-    end
-    local jobs = { first }
-    if not Machine.Batchable(first) then
-        return jobs, first.Lang
-    end
-    local chars = #first.Text + 1
-    local index = 1
-    while index <= #Machine.Queue and #jobs < Machine.BatchSize do
-        local job = Machine.Queue[index]
-        if job.Lang == first.Lang and Machine.Batchable(job) and chars + #job.Text + 1 <= Machine.BatchChars then
-            table.remove(Machine.Queue, index)
-            jobs[#jobs + 1] = job
-            chars = chars + #job.Text + 1
-        else
-            index = index + 1
-        end
-    end
-    return jobs, first.Lang
-end
-
-function Machine.Solve(job, lang, preset)
-    if preset then
-        if Machine.Valid(preset, job.Slots) then
-            return job.Text, preset
-        end
-    else
-        local ok, value = pcall(Machine.FetchOne, job.Text, lang)
-        if ok and Machine.Valid(value, job.Slots) then
-            return job.Text, value
-        end
-        if not ok then
-            return nil
-        end
-    end
-    if job.Raw then
-        local ok, value = pcall(Machine.FetchOne, job.Raw, lang)
-        if ok then
-            return job.Raw, value
-        end
-    end
-    return nil
-end
-
-function Machine.Process(jobs, lang)
-    local results = nil
-    if #jobs > 1 then
-        local ok, value = pcall(Machine.FetchBatch, jobs, lang)
-        if not ok then
-            for _, job in ipairs(jobs) do
-                Machine.Fail(job)
-            end
-            return
-        end
-        results = value
-    end
-    for index, job in ipairs(jobs) do
-        local key, value = Machine.Solve(job, lang, results and results[index] or nil)
-        if key then
-            Machine.Queued[job.Key] = nil
-            Machine.Store(lang, key, value)
-        else
-            Machine.Fail(job)
-        end
-    end
-end
-
-function Machine.Start()
-    if Machine.Active >= Machine.Limit then
-        return
-    end
-    Machine.Active = Machine.Active + 1
-    task.spawn(function()
-        task.wait(0.05)
-        while true do
-            local jobs, lang = Machine.Take()
-            if not jobs then
-                break
-            end
-            local ok = pcall(Machine.Process, jobs, lang)
-            if not ok then
-                for _, job in ipairs(jobs) do
-                    Machine.Fail(job)
-                end
-            end
-        end
-        Machine.Active = Machine.Active - 1
-    end)
-end
-
-function Machine.Enqueue(template, lang, slots, raw)
-    local key = lang .. "|" .. template
-    if Machine.Queued[key] then
-        return
-    end
-    local failed = Machine.Failed[key]
-    if failed and os.clock() - failed < Machine.Cooldown then
-        return
-    end
-    Machine.Failed[key] = nil
-    Machine.Queued[key] = true
-    Machine.Queue[#Machine.Queue + 1] = {
-        Text = template,
-        Lang = lang,
-        Key = key,
-        Slots = slots,
-        Raw = slots > 0 and raw or nil,
-        Attempts = 0
+function Components.Montar()
+    Components.Contexto = {
+        Util = Util,
+        Http = Http,
+        Github = Github,
+        Themes = Themes,
+        Report = Notifications.Report,
+        Env = Runtime.Env,
+        IsTouch = Runtime.Touch,
+        GetPlayerGui = Destino.PlayerGui,
+        Locale = Components.Locale
     }
-    Machine.Start()
+
+    return Components.Contexto
 end
 
-function Machine.Get(text, lang)
-    Machine.Load()
-    local lead, core, tail = string.match(text, "^(%s*)(.-)(%s*)$")
-    if core == "" then
-        return nil
-    end
-    local template, numbers = Machine.Template(core)
-    if not string.find(template, "%a%a") and not string.find(template, WIDE_LETTERS) then
-        return nil
-    end
-    local bucket = Machine.Cache[lang]
-    if type(bucket) == "table" then
-        local hit = bucket[template]
-        if type(hit) == "string" and Machine.Valid(hit, #numbers) then
-            return lead .. Machine.Restore(hit, numbers) .. tail
-        end
-        local exact = bucket[core]
-        if type(exact) == "string" then
-            return lead .. exact .. tail
+function Components.Urls(Nomes)
+    local Carimbo = "?t=" .. tostring(os.time())
+    local Urls = {}
+    local Reservas = {}
+
+    for _, Nome in ipairs(Nomes) do
+        for _, Extensao in ipairs(Components.Extensoes) do
+            local Caminho = Github.ComponentsPath .. "/" .. Nome .. Extensao
+            table.insert(Urls, Github.Raw(Caminho) .. Carimbo)
+            table.insert(Reservas, Github.Cdn(Caminho))
         end
     end
-    Machine.Enqueue(template, lang, #numbers, core)
-    return nil
+
+    for _, Url in ipairs(Reservas) do
+        table.insert(Urls, Url)
+    end
+
+    return Urls
 end
 
--- // Source
-local Source = {}
+function Components.Ler(Nomes)
+    local Codigo, Falha = Http.Try(Components.Urls(Nomes), 2)
 
-function Source.Build(repo, branch, path)
-    path = string.gsub(tostring(path or ""), "^/+", "")
-    path = string.gsub(path, "/+$", "")
-    local prefix = path ~= "" and (path .. "/") or ""
-    return {
-        Repo = repo,
-        Branch = branch,
-        Path = path,
-        Prefix = prefix,
-        Raw = "https://raw.githubusercontent.com/" .. repo .. "/refs/heads/" .. branch .. "/" .. prefix,
-        Cdn = "https://cdn.jsdelivr.net/gh/" .. repo .. "@" .. branch .. "/" .. prefix,
-        Tree = "https://api.github.com/repos/" .. repo .. "/git/trees/" .. branch .. "?recursive=1",
-        List = "https://data.jsdelivr.com/v1/packages/gh/" .. repo .. "@" .. branch .. "?structure=flat",
-        Flat = "https://data.jsdelivr.com/v1/package/gh/" .. repo .. "@" .. branch .. "/flat"
-    }
+    if not Codigo then
+        return nil, tostring(Falha)
+    end
+
+    local Funcao, Erro = loadstring(Util.Prepare(Codigo, Components.Cabecalho))
+
+    if not Funcao then
+        return nil, tostring(Erro)
+    end
+
+    local Rodou, Resultado = pcall(Funcao, Components.Contexto)
+
+    if not Rodou then
+        return nil, tostring(Resultado)
+    end
+
+    return Resultado
 end
 
-function Source.Parse(url)
-    url = string.match(tostring(url), "^[^%?#]+") or ""
-    local owner, repo, branch, path = string.match(url, "github%.com/([^/]+)/([^/]+)/tree/([^/]+)/?(.*)$")
-    if not owner then
-        owner, repo, branch, path = string.match(url, "github%.com/([^/]+)/([^/]+)/blob/([^/]+)/?(.*)$")
-    end
-    if not owner then
-        owner, repo, branch, path = string.match(url, "raw%.githubusercontent%.com/([^/]+)/([^/]+)/refs/heads/([^/]+)/?(.*)$")
-    end
-    if not owner then
-        owner, repo, branch, path = string.match(url, "raw%.githubusercontent%.com/([^/]+)/([^/]+)/([^/]+)/?(.*)$")
-    end
-    if not owner then
-        return nil
-    end
-    return Source.Build(owner .. "/" .. repo, branch, path)
-end
+function Components.Carregar(Extras)
+    local Contexto = Components.Montar()
 
-function Source.Urls(repo, branch, file, stamp)
-    stamp = stamp or ""
-    return {
-        "https://raw.githubusercontent.com/" .. repo .. "/refs/heads/" .. branch .. "/" .. file .. stamp,
-        "https://github.com/" .. repo .. "/raw/" .. branch .. "/" .. file .. stamp,
-        "https://raw.githack.com/" .. repo .. "/" .. branch .. "/" .. file,
-        "https://cdn.statically.io/gh/" .. repo .. "/" .. branch .. "/" .. file,
-        "https://cdn.jsdelivr.net/gh/" .. repo .. "@" .. branch .. "/" .. file,
-        "https://fastly.jsdelivr.net/gh/" .. repo .. "@" .. branch .. "/" .. file,
-        "https://gcore.jsdelivr.net/gh/" .. repo .. "@" .. branch .. "/" .. file,
-        "https://testingcf.jsdelivr.net/gh/" .. repo .. "@" .. branch .. "/" .. file
-    }
-end
-
--- // ElementRegistry
-local ElementRegistry = {}
-ElementRegistry.__index = ElementRegistry
-
-local function Bind(Self, Impl)
-    return function(First, ...)
-        if rawequal(First, Self) then
-            return Impl(Self, ...)
-        end
-
-        return Impl(Self, First, ...)
-    end
-end
-
-function ElementRegistry.new()
-    local self = setmetatable({}, ElementRegistry)
-
-    self.Registry = {}
-    self.Pending = {}
-    self.Files = {}
-    self.Attempts = {}
-    self.Active = 0
-    self.Watching = false
-    self.Panel = nil
-    self.Destroyed = false
-    self.OnChanged = nil
-
-    self.Register = Bind(self, ElementRegistry._Register)
-    self.Get = Bind(self, ElementRegistry._Get)
-    self.List = Bind(self, ElementRegistry._List)
-    self.Load = Bind(self, ElementRegistry._Load)
-
-    return self
-end
-
-function ElementRegistry:_Changed()
-    if self.OnChanged and not self.Destroyed then
-        self.OnChanged()
-    end
-end
-
-function ElementRegistry:_Register(Name, Builder, Meta)
-    if self.Destroyed or type(Name) ~= "string" or type(Builder) ~= "function" then
-        return
+    for Chave, Valor in pairs(Extras or {}) do
+        Contexto[Chave] = Valor
     end
 
-    local Key = Util.ResolveKey(Name)
-    local Frameless = Key == "button"
+    local Pendentes = 0
 
-    if type(Meta) == "table" and Meta.Frameless ~= nil then
-        Frameless = Meta.Frameless and true or false
-    end
-
-    local Entry = { Name = Name, Builder = Builder, Frameless = Frameless }
-    self.Registry[Key] = Entry
-
-    local Queue = self.Pending[Key]
-
-    if Queue then
-        self.Pending[Key] = nil
-
-        for _, Job in ipairs(Queue) do
-            local Element = Job.Element
+    for Campo, Nomes in pairs(Components.Arquivos) do
+        if not Components[Campo] then
+            Pendentes = Pendentes + 1
 
             task.spawn(function()
-                local Success, Failure = pcall(Element.Build, Element, Entry, Job.Options)
+                local Resultado, Erro = Components.Ler(Nomes)
 
-                if not Success then
-                    Report("Element failed", tostring(Element.Type) .. ": " .. tostring(Failure))
+                if type(Resultado) == "table" and Components.Validos[Campo](Resultado) then
+                    Components[Campo] = Resultado
+                else
+                    Notifications.Report(Campo .. " failed", Erro or "invalid component", Campo == "Language" and "Warning" or nil)
                 end
+
+                Pendentes = Pendentes - 1
             end)
         end
     end
 
-    self:_Changed()
-end
-
-function ElementRegistry:_Get(Name)
-    return self.Registry[Util.ResolveKey(Name)]
-end
-
-function ElementRegistry:_List()
-    local Names = {}
-
-    for _, Entry in pairs(self.Registry) do
-        table.insert(Names, Entry.Name)
-    end
-
-    table.sort(Names)
-    return Names
-end
-
-function ElementRegistry:Enqueue(Key, Element, Options)
-    local Queue = self.Pending[Key]
-
-    if not Queue then
-        Queue = {}
-        self.Pending[Key] = Queue
-    end
-
-    table.insert(Queue, { Element = Element, Options = Options })
-
-    if self.Active == 0 then
-        self:_Watch()
+    while Pendentes > 0 do
+        task.wait(0.05)
     end
 end
 
-function ElementRegistry:_RunChunk(Source)
-    env.Elements = self
-    env.Panel = self.Panel
+-- // Antigo
+local Antigo = { Nomes = { "Ecohub", "EcohubToggle" } }
 
-    local Chunk, CompileError = loadstring(Util.Prepare(Source, "local Elements, Panel = ...; "))
+function Antigo.Remover(Alvo)
+    local Destruir = Runtime.Env.EcoHubDestroy
 
-    if not Chunk then
-        error(CompileError, 0)
+    if type(Destruir) == "function" then
+        pcall(Destruir)
     end
 
-    return Chunk(self, self.Panel)
-end
+    for _, Nome in ipairs(Antigo.Nomes) do
+        local Existente = Alvo:FindFirstChild(Nome)
 
-function ElementRegistry:_LoadFile(File, Optional)
-    local Names = { File }
-
-    if not string.match(File, "%.luau?$") then
-        Names = { File .. ".lua", File .. ".luau" }
-    end
-
-    local Stamp = "?t=" .. tostring(os.time())
-    local Urls = {}
-
-    for _, Candidate in ipairs(Names) do
-        table.insert(Urls, Github.ElementsRaw .. Candidate .. Stamp)
-    end
-
-    for _, Candidate in ipairs(Names) do
-        table.insert(Urls, Github.ElementsCdn .. Candidate)
-    end
-
-    local Source, Failure, Missing = Http.Try(Urls, 2)
-
-    if not Source then
-        if not Optional then
-            Report("Element load failed", File .. ": " .. tostring(Failure))
-        end
-
-        return false, Missing, false
-    end
-
-    local Ran, Result = pcall(self._RunChunk, self, Source)
-
-    if not Ran then
-        Report("Element load failed", File .. ": " .. tostring(Result))
-        return false, false, true
-    end
-
-    return true, false, false
-end
-
-function ElementRegistry:_LoadRound(Files, Optional)
-    local Queue = {}
-
-    for _, File in ipairs(Files) do
-        local Id = string.lower((string.gsub(File, "%.luau?$", "")))
-
-        if not self.Files[Id] then
-            self.Files[Id] = true
-            table.insert(Queue, { File = File, Id = Id })
+        while Existente do
+            Existente:Destroy()
+            Existente = Alvo:FindFirstChild(Nome)
         end
     end
+end
 
-    local Cursor = 0
-    local Running = 0
-    local Loaded = 0
-    local Retryable = 0
-    local Progress = os.clock()
-    local Finished = {}
+-- // Arrastar
+local Arrastar = { Limite = 6 }
 
-    local function Worker()
-        while not self.Destroyed do
-            Cursor = Cursor + 1
+function Arrastar.Aplicar(Alvo, Alcas)
+    local Estado = { Moveu = false, Bloqueado = false }
+    local Arrastando = false
+    local Inicio
+    local PosicaoInicial
 
-            local Job = Queue[Cursor]
-
-            if not Job then
-                break
+    for _, Alca in ipairs(Alcas or { Alvo }) do
+        Alca.InputBegan:Connect(function(Input)
+            if Estado.Bloqueado then
+                return
             end
 
-            local Success, Permanent, Broken = self:_LoadFile(Job.File, Optional)
-            Finished[Job.Id] = true
-
-            if Success then
-                Loaded = Loaded + 1
-                self.Files[Job.Id] = true
-                self.Attempts[Job.Id] = nil
-            elseif Permanent then
-                self.Files[Job.Id] = "missing"
-            else
-                local Count = (self.Attempts[Job.Id] or 0) + (Broken and 1 or 0)
-                self.Attempts[Job.Id] = Count
-
-                if Broken and Count >= Config.LoadAttempts then
-                    self.Files[Job.Id] = "broken"
-                else
-                    self.Files[Job.Id] = nil
-                    Retryable = Retryable + 1
-                end
-            end
-
-            Progress = os.clock()
-        end
-
-        Running = Running - 1
-    end
-
-    for _ = 1, math.min(Config.MaxParallel, #Queue) do
-        Running = Running + 1
-        task.spawn(Worker)
-    end
-
-    while Running > 0 and os.clock() - Progress < Config.LoadTimeout and not self.Destroyed do
-        task.wait(0.1)
-    end
-
-    for _, Job in ipairs(Queue) do
-        if not Finished[Job.Id] and self.Files[Job.Id] == true then
-            self.Files[Job.Id] = nil
-            Retryable = Retryable + 1
-        end
-    end
-
-    return Loaded, #Queue, Retryable
-end
-
-function ElementRegistry:_ParseApi(Body)
-    local Files = {}
-    local Success, List = pcall(HttpService.JSONDecode, HttpService, Body)
-
-    if Success and type(List) == "table" then
-        for _, Item in ipairs(List) do
-            if type(Item) == "table" and Item.type == "file" and type(Item.name) == "string" then
-                if string.match(Item.name, "%.luau?$") then
-                    table.insert(Files, Item.name)
-                end
-            end
-        end
-    end
-
-    table.sort(Files)
-    return Files
-end
-
-function ElementRegistry:_ParseCdn(Body)
-    local Files = {}
-    local Success, Data = pcall(HttpService.JSONDecode, HttpService, Body)
-
-    if Success and type(Data) == "table" and type(Data.files) == "table" then
-        local Prefix = "/" .. Github.ElementsPath .. "/"
-
-        for _, Item in ipairs(Data.files) do
-            local Path = type(Item) == "table" and Item.name
-
-            if type(Path) == "string" and string.sub(Path, 1, #Prefix) == Prefix then
-                local Name = string.sub(Path, #Prefix + 1)
-
-                if not string.find(Name, "/", 1, true) and string.match(Name, "%.luau?$") then
-                    table.insert(Files, Name)
-                end
-            end
-        end
-    end
-
-    table.sort(Files)
-    return Files
-end
-
-function ElementRegistry:_ListFiles(Names)
-    if type(Names) == "table" then
-        local Files = {}
-
-        for _, Name in ipairs(Names) do
-            table.insert(Files, Name)
-        end
-
-        return Files, false
-    end
-
-    local Sources = {
-        { Github.ElementsApi, self._ParseApi },
-        { Github.ElementsList, self._ParseCdn }
-    }
-
-    for _, Source in ipairs(Sources) do
-        local Success, Body = pcall(Http.Fetch, { Source[1] }, 1)
-
-        if Success then
-            local Files = Source[2](self, Body)
-
-            if #Files > 0 then
-                return Files, false
-            end
-        end
-    end
-
-    local Files = {}
-
-    for _, Name in ipairs(ElementDefaults) do
-        table.insert(Files, Name)
-    end
-
-    return Files, true
-end
-
-function ElementRegistry:_WarnPending()
-    for Key, Queue in pairs(self.Pending) do
-        local Alive = {}
-
-        for _, Job in ipairs(Queue) do
-            if not Job.Element.Destroyed then
-                table.insert(Alive, Job)
-
-                if not Job.Warned then
-                    Job.Warned = true
-                    Report("Element missing", Job.Element.Type .. " was not found in " .. Github.ElementsPath)
-                end
-            end
-        end
-
-        if #Alive > 0 then
-            self.Pending[Key] = Alive
-        else
-            self.Pending[Key] = nil
-        end
-    end
-end
-
-function ElementRegistry:_HasPending()
-    for Key, Queue in pairs(self.Pending) do
-        local Alive = {}
-
-        for _, Job in ipairs(Queue) do
-            if not Job.Element.Destroyed then
-                table.insert(Alive, Job)
-            end
-        end
-
-        if #Alive > 0 then
-            self.Pending[Key] = Alive
-        else
-            self.Pending[Key] = nil
-        end
-    end
-
-    return next(self.Pending) ~= nil
-end
-
-function ElementRegistry:_PendingNames()
-    local Names = {}
-
-    for _, Queue in pairs(self.Pending) do
-        for _, Job in ipairs(Queue) do
-            local Name = tostring(Job.Element.Type)
-
-            if not Job.Element.Destroyed and not table.find(Names, Name) then
-                table.insert(Names, Name)
-            end
-        end
-    end
-
-    table.sort(Names)
-    return Names
-end
-
-function ElementRegistry:_Watch()
-    if self.Watching or self.Destroyed then
-        return
-    end
-
-    self.Watching = true
-
-    task.spawn(function()
-        for Attempt = 1, Config.WatchRetries do
-            task.wait(Config.WatchDelay * Attempt)
-
-            if self.Destroyed or not self:_HasPending() then
-                break
-            end
-
-            if self.Active == 0 then
-                for Id, State in pairs(self.Files) do
-                    if State == "missing" or State == "broken" then
-                        self.Files[Id] = nil
+            if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+                Arrastando = true
+                Estado.Moveu = false
+                Inicio = Input.Position
+                PosicaoInicial = Alvo.Position
+                Input.Changed:Connect(function()
+                    if Input.UserInputState == Enum.UserInputState.End then
+                        Arrastando = false
                     end
-                end
-
-                self.Attempts = {}
-                self:_Load(nil, false, true)
+                end)
             end
-        end
+        end)
+    end
 
-        self.Watching = false
+    local Conexao = UserInputService.InputChanged:Connect(function(Input)
+        if Arrastando and (Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch) then
+            local Delta = Input.Position - Inicio
+
+            if Delta.Magnitude > Arrastar.Limite then
+                Estado.Moveu = true
+            end
+
+            Alvo.Position = UDim2.new(
+                PosicaoInicial.X.Scale,
+                PosicaoInicial.X.Offset + Delta.X,
+                PosicaoInicial.Y.Scale,
+                PosicaoInicial.Y.Offset + Delta.Y
+            )
+        end
     end)
+
+    Alvo.Destroying:Connect(function()
+        Conexao:Disconnect()
+    end)
+
+    return Estado
 end
 
-function ElementRegistry:_Load(Names, Force, Quiet)
-    if self.Active > 0 and not Force then
-        return
+-- // Toggle
+local Toggle = {
+    Tamanho = 48,
+    Raio = 10,
+    Margem = 20,
+    Textura = "rbxassetid://77526194033506",
+    Transparencia = 0.3,
+    Tecla = Enum.KeyCode.RightShift,
+    Tela = nil,
+    Botao = nil,
+    Janela = nil,
+    Conexao = nil
+}
+
+function Toggle.Esconder()
+    Toggle.Janela.Visible = false
+end
+
+function Toggle.Alternar()
+    Toggle.Janela.Visible = not Toggle.Janela.Visible
+end
+
+function Toggle.Destruir()
+    if Toggle.Conexao then
+        Toggle.Conexao:Disconnect()
+        Toggle.Conexao = nil
     end
 
-    Names = Names or env.EcoHubElementList
+    if Toggle.Tela then
+        Toggle.Tela:Destroy()
+        Toggle.Tela = nil
+    end
+end
 
-    if Force then
-        self.Files = {}
-        self.Attempts = {}
+function Toggle.Criar(Alvo, Janela)
+    Toggle.Destruir()
+
+    local Tela = Instance.new("ScreenGui")
+    Tela.Name = "EcohubToggle"
+    Tela.ResetOnSpawn = false
+    Tela.IgnoreGuiInset = true
+    Tela.DisplayOrder = 99
+    Tela.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    Tela.Parent = Alvo
+
+    local Botao = Instance.new("TextButton")
+    Botao.Name = "ToggleButton"
+    Botao.Size = UDim2.fromOffset(Toggle.Tamanho, Toggle.Tamanho)
+    Botao.Position = UDim2.new(0, Toggle.Margem, 0.5, -Toggle.Tamanho / 2)
+    Botao.BackgroundColor3 = Themes.Background
+    Botao.BorderSizePixel = 0
+    Botao.Text = ""
+    Botao.AutoButtonColor = false
+    Botao.ClipsDescendants = true
+    Botao.Parent = Tela
+
+    local Canto = Instance.new("UICorner")
+    Canto.CornerRadius = UDim.new(0, Toggle.Raio)
+    Canto.Parent = Botao
+
+    local Borda = Instance.new("UIStroke")
+    Borda.Thickness = 1.5
+    Borda.Color = Themes.Border
+    Borda.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    Borda.Parent = Botao
+
+    local Textura = Instance.new("ImageLabel")
+    Textura.Name = "Texture"
+    Textura.Size = UDim2.fromScale(1, 1)
+    Textura.Position = UDim2.fromScale(0.5, 0.5)
+    Textura.AnchorPoint = Vector2.new(0.5, 0.5)
+    Textura.BackgroundTransparency = 1
+    Textura.Image = Toggle.Textura
+    Textura.ImageTransparency = Toggle.Transparencia
+    Textura.ScaleType = Enum.ScaleType.Crop
+    Textura.ZIndex = 1
+    Textura.Parent = Botao
+
+    local CantoTextura = Instance.new("UICorner")
+    CantoTextura.CornerRadius = UDim.new(0, Toggle.Raio)
+    CantoTextura.Parent = Textura
+
+    local Estado = Arrastar.Aplicar(Botao)
+
+    Botao.Activated:Connect(function()
+        if not Estado.Moveu then
+            Toggle.Alternar()
+        end
+    end)
+
+    Toggle.Conexao = UserInputService.InputBegan:Connect(function(Input, Processado)
+        if not Processado and Input.KeyCode == Toggle.Tecla then
+            Toggle.Alternar()
+        end
+    end)
+
+    Toggle.Tela = Tela
+    Toggle.Botao = Botao
+    Toggle.Janela = Janela
+
+    return Botao
+end
+
+-- // Fechar
+local Fechar = {
+    Largura = 320,
+    Altura = 164,
+    Raio = 14,
+    Titulo = "Close Ecohub?",
+    Descricao = "The panel will be removed from the screen. To open it again, run the script again.",
+    Fundo = nil
+}
+
+function Fechar.Mostrar()
+    Fechar.Fundo.Visible = true
+end
+
+function Fechar.Ocultar()
+    Fechar.Fundo.Visible = false
+end
+
+function Fechar.Botao(Pai, Texto, CorFundo, CorTexto, Ordem)
+    local Botao = Instance.new("TextButton")
+    Botao.Name = Texto
+    Botao.Size = UDim2.new(0.5, -5, 1, 0)
+    Botao.BackgroundColor3 = CorFundo
+    Botao.BorderSizePixel = 0
+    Botao.AutoButtonColor = false
+    Botao.Text = Texto
+    Botao.TextColor3 = CorTexto
+    Botao.TextSize = 13
+    Botao.Font = Enum.Font.GothamMedium
+    Botao.LayoutOrder = Ordem
+    Botao.Parent = Pai
+
+    local Canto = Instance.new("UICorner")
+    Canto.CornerRadius = UDim.new(0, 8)
+    Canto.Parent = Botao
+
+    return Botao
+end
+
+function Fechar.Criar(Janela, Raio, AoConfirmar)
+    local Fundo = Instance.new("TextButton")
+    Fundo.Name = "Confirmacao"
+    Fundo.Size = UDim2.fromScale(1, 1)
+    Fundo.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    Fundo.BackgroundTransparency = 0.45
+    Fundo.BorderSizePixel = 0
+    Fundo.AutoButtonColor = false
+    Fundo.Text = ""
+    Fundo.Visible = false
+    Fundo.ZIndex = 10
+    Fundo.Parent = Janela
+
+    local CantoFundo = Instance.new("UICorner")
+    CantoFundo.CornerRadius = UDim.new(0, Raio)
+    CantoFundo.Parent = Fundo
+
+    local Caixa = Instance.new("Frame")
+    Caixa.Name = "Caixa"
+    Caixa.AnchorPoint = Vector2.new(0.5, 0.5)
+    Caixa.Position = UDim2.fromScale(0.5, 0.5)
+    Caixa.Size = UDim2.fromOffset(Fechar.Largura, Fechar.Altura)
+    Caixa.BackgroundColor3 = Themes.Palette
+    Caixa.BorderSizePixel = 0
+    Caixa.Active = true
+    Caixa.Parent = Fundo
+
+    local Canto = Instance.new("UICorner")
+    Canto.CornerRadius = UDim.new(0, Fechar.Raio)
+    Canto.Parent = Caixa
+
+    local Borda = Instance.new("UIStroke")
+    Borda.Thickness = 1.5
+    Borda.Color = Themes.Border
+    Borda.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    Borda.Parent = Caixa
+
+    local Titulo = Instance.new("TextLabel")
+    Titulo.Name = "Titulo"
+    Titulo.Position = UDim2.fromOffset(16, 18)
+    Titulo.Size = UDim2.new(1, -32, 0, 22)
+    Titulo.BackgroundTransparency = 1
+    Titulo.Text = Fechar.Titulo
+    Titulo.TextColor3 = Themes.Name
+    Titulo.TextSize = 16
+    Titulo.Font = Enum.Font.GothamMedium
+    Titulo.TextXAlignment = Enum.TextXAlignment.Left
+    Titulo.Parent = Caixa
+
+    local Descricao = Instance.new("TextLabel")
+    Descricao.Name = "Descricao"
+    Descricao.Position = UDim2.fromOffset(16, 46)
+    Descricao.Size = UDim2.new(1, -32, 0, 54)
+    Descricao.BackgroundTransparency = 1
+    Descricao.Text = Fechar.Descricao
+    Descricao.TextColor3 = Themes.Inactive
+    Descricao.TextSize = 13
+    Descricao.Font = Enum.Font.Gotham
+    Descricao.TextWrapped = true
+    Descricao.TextXAlignment = Enum.TextXAlignment.Left
+    Descricao.TextYAlignment = Enum.TextYAlignment.Top
+    Descricao.Parent = Caixa
+
+    local Botoes = Instance.new("Frame")
+    Botoes.Name = "Botoes"
+    Botoes.Position = UDim2.new(0, 16, 1, -52)
+    Botoes.Size = UDim2.new(1, -32, 0, 36)
+    Botoes.BackgroundTransparency = 1
+    Botoes.BorderSizePixel = 0
+    Botoes.Parent = Caixa
+
+    local Layout = Instance.new("UIListLayout")
+    Layout.FillDirection = Enum.FillDirection.Horizontal
+    Layout.SortOrder = Enum.SortOrder.LayoutOrder
+    Layout.Padding = UDim.new(0, 10)
+    Layout.Parent = Botoes
+
+    local Cancelar = Fechar.Botao(Botoes, "Cancel", Themes.Field, Themes.Name, 1)
+    local Confirmar = Fechar.Botao(Botoes, "Confirm", Themes.Active, Themes.Background, 2)
+
+    Cancelar.Activated:Connect(function()
+        Fechar.Ocultar()
+    end)
+
+    Confirmar.Activated:Connect(function()
+        if AoConfirmar then
+            AoConfirmar()
+        else
+            Janela.Parent:Destroy()
+        end
+    end)
+
+    Fechar.Fundo = Fundo
+
+    return Fundo
+end
+
+-- // Maximizar
+local Maximizar = {
+    Icones = {
+        Max = "rbxassetid://9886659406",
+        Restore = "rbxassetid://9886659001"
+    },
+    Margem = 24,
+    Duracao = 0.25,
+    Ativo = false,
+    TamanhoOriginal = nil,
+    PosicaoOriginal = nil,
+    Janela = nil,
+    Arraste = nil,
+    Icone = nil
+}
+
+function Maximizar.Preparar(Janela, Arraste)
+    Maximizar.Janela = Janela
+    Maximizar.Arraste = Arraste
+    Maximizar.Ativo = false
+end
+
+function Maximizar.Mover(Tamanho, Posicao)
+    local Info = TweenInfo.new(Maximizar.Duracao, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    TweenService:Create(Maximizar.Janela, Info, { Size = Tamanho, Position = Posicao }):Play()
+end
+
+function Maximizar.Alternar()
+    if Maximizar.Ativo then
+        Maximizar.Ativo = false
+        Maximizar.Arraste.Bloqueado = false
+        Maximizar.Icone.Image = Maximizar.Icones.Max
+        Maximizar.Mover(Maximizar.TamanhoOriginal, Maximizar.PosicaoOriginal)
+    else
+        Maximizar.Ativo = true
+        Maximizar.TamanhoOriginal = Maximizar.Janela.Size
+        Maximizar.PosicaoOriginal = Maximizar.Janela.Position
+        Maximizar.Arraste.Bloqueado = true
+        Maximizar.Icone.Image = Maximizar.Icones.Restore
+        Maximizar.Mover(
+            UDim2.new(1, -Maximizar.Margem * 2, 1, -Maximizar.Margem * 2),
+            UDim2.fromScale(0.5, 0.5)
+        )
+    end
+end
+
+-- // Controles
+local Controles = {
+    Icones = {
+        Min = "rbxassetid://9886659276",
+        Close = "rbxassetid://9886659671"
+    },
+    Tamanho = 28,
+    Icone = 14,
+    Espaco = 2,
+    Margem = 10,
+    Topo = 8,
+    Quantidade = 3
+}
+
+function Controles.Botao(Pai, Nome, Imagem, Ordem, Acao)
+    local Botao = Instance.new("TextButton")
+    Botao.Name = Nome
+    Botao.Size = UDim2.fromOffset(Controles.Tamanho, Controles.Tamanho)
+    Botao.BackgroundTransparency = 1
+    Botao.BorderSizePixel = 0
+    Botao.AutoButtonColor = false
+    Botao.Text = ""
+    Botao.LayoutOrder = Ordem
+    Botao.Parent = Pai
+
+    local Icone = Instance.new("ImageLabel")
+    Icone.Name = "Icone"
+    Icone.AnchorPoint = Vector2.new(0.5, 0.5)
+    Icone.Position = UDim2.fromScale(0.5, 0.5)
+    Icone.Size = UDim2.fromOffset(Controles.Icone, Controles.Icone)
+    Icone.BackgroundTransparency = 1
+    Icone.Image = Imagem
+    Icone.ImageColor3 = Themes.Inactive
+    Icone.Parent = Botao
+
+    Botao.MouseEnter:Connect(function()
+        Icone.ImageColor3 = Themes.Name
+    end)
+
+    Botao.MouseLeave:Connect(function()
+        Icone.ImageColor3 = Themes.Inactive
+    end)
+
+    Botao.Activated:Connect(function()
+        Acao()
+    end)
+
+    return Botao, Icone
+end
+
+function Controles.Criar(Janela)
+    local Largura = Controles.Tamanho * Controles.Quantidade + Controles.Espaco * (Controles.Quantidade - 1)
+
+    local Barra = Instance.new("Frame")
+    Barra.Name = "Controles"
+    Barra.AnchorPoint = Vector2.new(1, 0)
+    Barra.Position = UDim2.new(1, -Controles.Margem, 0, Controles.Topo)
+    Barra.Size = UDim2.fromOffset(Largura, Controles.Tamanho)
+    Barra.BackgroundTransparency = 1
+    Barra.BorderSizePixel = 0
+    Barra.Parent = Janela
+
+    local Layout = Instance.new("UIListLayout")
+    Layout.FillDirection = Enum.FillDirection.Horizontal
+    Layout.SortOrder = Enum.SortOrder.LayoutOrder
+    Layout.Padding = UDim.new(0, Controles.Espaco)
+    Layout.Parent = Barra
+
+    Controles.Botao(Barra, "Minimizar", Controles.Icones.Min, 1, Toggle.Esconder)
+
+    local _, IconeMaximizar = Controles.Botao(Barra, "Maximizar", Maximizar.Icones.Max, 2, Maximizar.Alternar)
+    Maximizar.Icone = IconeMaximizar
+
+    Controles.Botao(Barra, "Fechar", Controles.Icones.Close, 3, Fechar.Mostrar)
+
+    return Barra
+end
+
+-- // Scroll
+local Scroll = {
+    Largura = 6,
+    Espera = 0.9,
+    Tween = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+}
+
+function Scroll.Aplicar(scroll)
+    scroll.ScrollBarThickness = 0
+    scroll.ScrollBarImageTransparency = 1
+
+    local parent = scroll.Parent
+    local width = Scroll.Largura
+
+    local bar = Util.Create("Frame", {
+        Name = "ScrollArea",
+        AnchorPoint = scroll.AnchorPoint,
+        Position = scroll.Position,
+        Size = scroll.Size,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = scroll.ZIndex + 5
+    }, parent)
+
+    local track = Util.Create("Frame", {
+        Name = "Track",
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -2, 0, 2),
+        Size = UDim2.new(0, width + 2, 1, -4),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0
+    }, bar)
+
+    local thumb = Util.Create("Frame", {
+        Name = "Thumb",
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -1, 0, 0),
+        Size = UDim2.fromOffset(width, 24),
+        BackgroundColor3 = Themes.Inactive,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Active = false,
+        Visible = false
+    }, track)
+    Util.Corner(thumb, width / 2)
+
+    local shown = false
+    local overScroll = false
+    local overThumb = false
+    local dragging = false
+    local last = 0
+
+    local function paint()
+        local target = 1
+
+        if shown then
+            target = (overThumb or dragging) and 0.2 or 0.55
+        end
+
+        Util.Tween(thumb, Scroll.Tween, { BackgroundTransparency = target })
     end
 
-    self.Active = self.Active + 1
+    local function reveal()
+        last = os.clock()
 
-    task.spawn(function()
-        local Queued = 0
-        local Loaded = 0
-        local Files, Optional = self:_ListFiles(Names)
-
-        for Round = 1, Config.LoadRounds do
-            if self.Destroyed then
-                break
-            end
-
-            local RoundLoaded, RoundQueued, Retryable = self:_LoadRound(Files, Optional)
-            Loaded = Loaded + RoundLoaded
-            Queued = Queued + RoundQueued
-
-            local Missing = next(self.Pending) ~= nil
-
-            if Round == Config.LoadRounds or (Retryable == 0 and not (Optional and Missing)) then
-                break
-            end
-
-            task.wait(Config.RetryDelay * Round)
-
-            if Optional and not self.Destroyed then
-                Files, Optional = self:_ListFiles(Names)
-            end
-        end
-
-        if not self.Destroyed and self:_HasPending() then
-            local Extra = self:_PendingNames()
-
-            if #Extra > 0 then
-                self:_LoadRound(Extra, true)
-            end
-        end
-
-        self.Active = self.Active - 1
-
-        if self.Destroyed then
+        if shown then
             return
         end
 
-        if Queued > 0 and Loaded == 0 and not Quiet then
-            Report("Elements failed", "no elements could be loaded, check your connection or the repository")
-        end
-
-        if self.Active == 0 then
-            if not Quiet then
-                self:_WarnPending()
-            end
-
-            self:_Watch()
-        end
-    end)
-end
-
--- // Themes
-local Theme = {
-    Active = Color3.fromRGB(240, 240, 240),
-    Inactive = Color3.fromRGB(165, 165, 165),
-    Dim = Color3.fromRGB(115, 115, 115),
-    Accent = Color3.fromRGB(42, 42, 42),
-    Field = Color3.fromRGB(34, 34, 34),
-    Border = Color3.fromRGB(55, 55, 55),
-    BorderHover = Color3.fromRGB(88, 88, 88),
-    Palette = Color3.fromRGB(28, 28, 28),
-    Background = Color3.fromRGB(24, 24, 24),
-    Divider = Color3.fromRGB(50, 50, 50),
-    Subtitle = Color3.fromRGB(150, 150, 150),
-    Placeholder = Color3.fromRGB(110, 110, 110),
-    Text = Color3.fromRGB(230, 230, 230),
-    TabActive = Color3.fromRGB(255, 255, 255),
-    TabInactive = Color3.fromRGB(145, 145, 145),
-    TabHover = Color3.fromRGB(200, 200, 200),
-    GradientTop = Color3.fromRGB(38, 38, 38),
-    GradientBottom = Color3.fromRGB(25, 25, 25),
-    Name = Color3.fromRGB(241, 241, 241)
-}
-
-local ThemeAllowed = {
-    Active = true,
-    Accent = true,
-    Field = true,
-    Border = true,
-    BorderHover = true,
-    Palette = true,
-    Background = true,
-    Divider = true,
-    GradientTop = true,
-    GradientBottom = true
-}
-
-if Config.ThemeText then
-    for _, Key in ipairs({ "Inactive", "Dim", "Subtitle", "Placeholder", "Text", "TabActive", "TabInactive", "TabHover" }) do
-        ThemeAllowed[Key] = true
-    end
-end
-
-local DefaultTheme = {}
-local ThemeKeys = {}
-
-for Key, Color in pairs(Theme) do
-    DefaultTheme[Key] = Color
-
-    if ThemeAllowed[Key] then
-        table.insert(ThemeKeys, Key)
-    end
-end
-
-table.sort(ThemeKeys)
-
-local Themes = { Extensions = { "lua", "luau", "json" }, Cache = {}, Files = {} }
-
-local ThemeProps = {
-    Frame = { "BackgroundColor3" },
-    CanvasGroup = { "BackgroundColor3" },
-    TextLabel = { "BackgroundColor3", "TextColor3" },
-    TextButton = { "BackgroundColor3", "TextColor3" },
-    TextBox = { "BackgroundColor3", "TextColor3", "PlaceholderColor3" },
-    ImageLabel = { "BackgroundColor3", "ImageColor3" },
-    ImageButton = { "BackgroundColor3", "ImageColor3" },
-    ViewportFrame = { "BackgroundColor3", "ImageColor3" },
-    ScrollingFrame = { "BackgroundColor3", "ScrollBarImageColor3" },
-    UIStroke = { "Color" }
-}
-
-local function Pack(Color)
-    return math.floor(Color.R * 255 + 0.5) * 65536 + math.floor(Color.G * 255 + 0.5) * 256 + math.floor(Color.B * 255 + 0.5)
-end
-
-local function ToColor(Value)
-    if typeof(Value) == "Color3" then
-        return Value
-    end
-
-    if type(Value) == "string" then
-        local Hex = string.match(Value, "^#?(%x%x%x%x%x%x)$")
-
-        if Hex then
-            return Color3.fromRGB(
-                tonumber(string.sub(Hex, 1, 2), 16),
-                tonumber(string.sub(Hex, 3, 4), 16),
-                tonumber(string.sub(Hex, 5, 6), 16)
-            )
-        end
-    elseif type(Value) == "table" then
-        local R = tonumber(Value[1] or Value.R or Value.r)
-        local G = tonumber(Value[2] or Value.G or Value.g)
-        local B = tonumber(Value[3] or Value.B or Value.b)
-
-        if R and G and B then
-            return Color3.fromRGB(R, G, B)
-        end
-    end
-
-    return nil
-end
-
-local function BuildPalette(Colors)
-    Colors = Colors or DefaultTheme
-
-    local Palette = {}
-    local Used = { [Pack(Color3.fromRGB(0, 0, 0))] = true }
-
-    for Key, Color in pairs(DefaultTheme) do
-        if not ThemeAllowed[Key] then
-            Used[Pack(Color)] = true
-        end
-    end
-
-    for _, Key in ipairs(ThemeKeys) do
-        local Color = Colors[Key] or DefaultTheme[Key]
-        local R = math.floor(Color.R * 255 + 0.5)
-        local G = math.floor(Color.G * 255 + 0.5)
-        local B = math.floor(Color.B * 255 + 0.5)
-        local Code = Pack(Color)
-        local Step = 0
-
-        while Used[Code] do
-            Step = Step + 1
-            Color = Color3.fromRGB(R, G, B + Step <= 255 and B + Step or B - Step)
-            Code = Pack(Color)
-        end
-
-        Used[Code] = true
-        Palette[Key] = Color
-    end
-
-    return Palette
-end
-
-local function RemapObject(Object, Map)
-    local Class = Object.ClassName
-    local Props = ThemeProps[Class]
-
-    if Props then
-        if not Object:GetAttribute("NoTheme") then
-            for _, Property in ipairs(Props) do
-                local Target = Map[Pack(Object[Property])]
-
-                if Target then
-                    Object[Property] = Target
-                end
-            end
-        end
-    elseif Class == "UIGradient" then
-        local Keypoints = Object.Color.Keypoints
-        local Points = table.create(#Keypoints)
-        local Dirty = false
-
-        for Index, Point in ipairs(Keypoints) do
-            local Target = Map[Pack(Point.Value)]
-
-            if Target then
-                Dirty = true
-            end
-
-            Points[Index] = ColorSequenceKeypoint.new(Point.Time, Target or Point.Value)
-        end
-
-        if Dirty then
-            Object.Color = ColorSequence.new(Points)
-        end
-    end
-end
-
-local function SplitFile(File)
-    local Name, Ext = string.match(File, "^(.+)%.(%w+)$")
-
-    if Name then
-        Ext = string.lower(Ext)
-
-        for _, Allowed in ipairs(Themes.Extensions) do
-            if Allowed == Ext then
-                return Name, Ext
-            end
-        end
-    end
-
-    return nil
-end
-
-local function ListApi(Body)
-    local Files = {}
-    local Success, List = pcall(HttpService.JSONDecode, HttpService, Body)
-
-    if Success and type(List) == "table" then
-        for _, Item in ipairs(List) do
-            if type(Item) == "table" and Item.type == "file" and type(Item.name) == "string" then
-                table.insert(Files, Item.name)
-            end
-        end
-    end
-
-    return Files
-end
-
-local function ListCdn(Body)
-    local Files = {}
-    local Success, Data = pcall(HttpService.JSONDecode, HttpService, Body)
-
-    if Success and type(Data) == "table" and type(Data.files) == "table" then
-        local Prefix = "/" .. Github.ThemesPath .. "/"
-
-        for _, Item in ipairs(Data.files) do
-            local Path = type(Item) == "table" and Item.name
-
-            if type(Path) == "string" and string.sub(Path, 1, #Prefix) == Prefix then
-                local Name = string.sub(Path, #Prefix + 1)
-
-                if not string.find(Name, "/", 1, true) then
-                    table.insert(Files, Name)
-                end
-            end
-        end
-    end
-
-    return Files
-end
-
-function Themes.Names()
-    local Sources = {
-        { Github.ThemesApi, ListApi },
-        { Github.ElementsList, ListCdn }
-    }
-
-    for _, Source in ipairs(Sources) do
-        local Success, Body = pcall(Http.Fetch, { Source[1] }, 1)
-
-        if Success then
-            local Names = {}
-            local Seen = {}
-
-            for _, File in ipairs(Source[2](Body)) do
-                local Name = SplitFile(File)
-
-                if Name and string.lower(Name) ~= "default" and not Seen[string.lower(Name)] then
-                    Seen[string.lower(Name)] = true
-                    Themes.Files[string.lower(Name)] = File
-                    table.insert(Names, Name)
-                end
-            end
-
-            if #Names > 0 then
-                table.sort(Names)
-                return Names
-            end
-        end
-    end
-
-    return {}
-end
-
-function Themes.Fetch(Name)
-    local Files = {}
-    local Known = Themes.Files[string.lower(Name)]
-
-    if Known then
-        Files = { Known }
-    elseif SplitFile(Name) then
-        Files = { Name }
-    else
-        for _, Ext in ipairs(Themes.Extensions) do
-            table.insert(Files, Name .. "." .. Ext)
-        end
-    end
-
-    local Stamp = "?t=" .. tostring(os.time())
-    local Urls = {}
-
-    for _, File in ipairs(Files) do
-        table.insert(Urls, Github.ThemesRaw .. HttpService:UrlEncode(File) .. Stamp)
-    end
-
-    for _, File in ipairs(Files) do
-        table.insert(Urls, Github.ThemesCdn .. HttpService:UrlEncode(File))
-    end
-
-    local Body, Failure = Http.Try(Urls, 2)
-
-    if not Body then
-        return nil, Failure
-    end
-
-    Body = (string.gsub(Body, "^\239\187\191", ""))
-
-    local Lead = string.match(Body, "^%s*(.)")
-
-    if Lead == "{" or Lead == "[" then
-        local Success, Data = pcall(HttpService.JSONDecode, HttpService, Body)
-
-        if Success then
-            return Data
-        end
-
-        return nil, tostring(Data)
-    end
-
-    local Chunk, CompileError = loadstring(Body)
-
-    if not Chunk then
-        return nil, tostring(CompileError)
-    end
-
-    local Success, Data = pcall(Chunk)
-
-    if not Success then
-        return nil, tostring(Data)
-    end
-
-    return Data
-end
-
-function Themes.Parse(Result)
-    if type(Result) ~= "table" then
-        return nil
-    end
-
-    local Source = type(Result.Colors) == "table" and Result.Colors or Result
-    local Lookup = {}
-
-    for _, Key in ipairs(ThemeKeys) do
-        Lookup[string.lower(Key)] = Key
-    end
-
-    local Colors = {}
-    local Count = 0
-
-    for Key, Value in pairs(Source) do
-        local Canonical = type(Key) == "string" and Lookup[string.lower(Key)]
-        local Color = Canonical and ToColor(Value)
-
-        if Color then
-            Colors[Canonical] = Color
-            Count = Count + 1
-        end
-    end
-
-    if Count == 0 then
-        return nil
-    end
-
-    return Colors
-end
-
-function Themes.Load(Name)
-    local Key = string.lower(Name)
-    local Cached = Themes.Cache[Key]
-
-    if Cached then
-        return Cached
-    end
-
-    local Result, Failure = Themes.Fetch(Name)
-    local Colors = Result and Themes.Parse(Result)
-
-    if not Colors then
-        return nil, Failure or "file has no valid colors"
-    end
-
-    Themes.Cache[Key] = Colors
-    return Colors
-end
-
-function Themes.Prefetch(Names, IsAlive)
-    if not Config.ThemePrefetch then
-        return
-    end
-
-    task.spawn(function()
-        for Index, Name in ipairs(Names) do
-            if Index > Config.ThemePrefetchLimit or (IsAlive and not IsAlive()) then
-                break
-            end
-
-            if not Themes.Cache[string.lower(Name)] then
-                pcall(Themes.Load, Name)
+        shown = true
+        thumb.Active = true
+        paint()
+
+        task.spawn(function()
+            while shown and thumb.Parent do
                 task.wait(0.15)
+
+                if not (overScroll or overThumb or dragging) and os.clock() - last > Scroll.Espera then
+                    shown = false
+                    thumb.Active = false
+                    paint()
+                end
             end
+        end)
+    end
+
+    local function update()
+        local view = scroll.AbsoluteSize.Y
+        local canvas = scroll.AbsoluteCanvasSize.Y
+        local room = track.AbsoluteSize.Y
+        local range = canvas - view
+
+        if range <= 1 or view <= 0 or room <= 0 then
+            thumb.Visible = false
+            return
+        end
+
+        local height = math.clamp(room * view / canvas, 24, room)
+        local alpha = math.clamp(scroll.CanvasPosition.Y / range, 0, 1)
+
+        thumb.Size = UDim2.fromOffset(width, height)
+        thumb.Position = UDim2.new(1, -1, 0, alpha * (room - height))
+        thumb.Visible = true
+    end
+
+    local function mirror()
+        bar.AnchorPoint = scroll.AnchorPoint
+        bar.Position = scroll.Position
+        bar.Size = scroll.Size
+        update()
+    end
+
+    for _, property in ipairs({ "AnchorPoint", "Position", "Size" }) do
+        scroll:GetPropertyChangedSignal(property):Connect(mirror)
+    end
+
+    scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
+    scroll:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(update)
+    track:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
+    scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+        update()
+        reveal()
+    end)
+
+    if parent:IsA("GuiObject") then
+        parent:GetPropertyChangedSignal("Visible"):Connect(update)
+    end
+
+    scroll.MouseEnter:Connect(function()
+        overScroll = true
+        reveal()
+    end)
+
+    scroll.MouseLeave:Connect(function()
+        overScroll = false
+        last = os.clock()
+    end)
+
+    scroll.MouseMoved:Connect(function()
+        if shown then
+            last = os.clock()
+        else
+            reveal()
         end
     end)
-end
 
--- // Saves
-local FileApi = {
-    Ready = type(isfile) == "function" and type(readfile) == "function" and type(writefile) == "function"
-}
+    thumb.MouseEnter:Connect(function()
+        overThumb = true
+        paint()
+    end)
 
-local Json = {}
+    thumb.MouseLeave:Connect(function()
+        overThumb = false
+        last = os.clock()
+        paint()
+    end)
 
-function Json.EncodeString(Text)
-    Text = string.gsub(Text, "\\", "\\\\")
-    Text = string.gsub(Text, "\"", "\\\"")
-    Text = string.gsub(Text, "\n", "\\n")
-    Text = string.gsub(Text, "\r", "\\r")
-    Text = string.gsub(Text, "\t", "\\t")
-    return "\"" .. Text .. "\""
-end
-
-function Json.Encode(Value, Indent)
-    Indent = Indent or 0
-
-    local Pad = string.rep("    ", Indent)
-    local Inner = string.rep("    ", Indent + 1)
-
-    if type(Value) == "table" then
-        local IsList = true
-        local Count = 0
-
-        for Key in pairs(Value) do
-            Count = Count + 1
-
-            if type(Key) ~= "number" then
-                IsList = false
-            end
+    thumb.InputBegan:Connect(function(input)
+        if not shown or not Util.IsPress(input) then
+            return
         end
 
-        if Count == 0 then
-            return "{}"
-        end
+        dragging = true
+        paint()
 
-        if IsList then
-            local Parts = {}
+        local startY = input.Position.Y
+        local startCanvas = scroll.CanvasPosition.Y
+        local moveConnection
+        local endConnection
 
-            for Index = 1, Count do
-                Parts[#Parts + 1] = Inner .. Json.Encode(Value[Index], Indent + 1)
+        local function finish()
+            dragging = false
+            last = os.clock()
+
+            if moveConnection then
+                moveConnection:Disconnect()
             end
 
-            return "[\n" .. table.concat(Parts, ",\n") .. "\n" .. Pad .. "]"
+            if endConnection then
+                endConnection:Disconnect()
+            end
+
+            paint()
         end
 
-        local Keys = {}
+        moveConnection = UserInputService.InputChanged:Connect(function(move)
+            if not Util.IsMove(move) then
+                return
+            end
 
-        for Key in pairs(Value) do
-            Keys[#Keys + 1] = Key
-        end
+            local room = track.AbsoluteSize.Y
+            local travel = room - thumb.AbsoluteSize.Y
+            local range = scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteSize.Y
 
-        table.sort(Keys, function(A, B)
-            return tostring(A) < tostring(B)
+            if travel <= 0 or range <= 0 then
+                return
+            end
+
+            local delta = move.Position.Y - startY
+            scroll.CanvasPosition = Vector2.new(scroll.CanvasPosition.X, math.clamp(startCanvas + delta * range / travel, 0, range))
         end)
 
-        local Parts = {}
+        endConnection = UserInputService.InputEnded:Connect(function(ended)
+            if Util.IsPress(ended) then
+                finish()
+            end
+        end)
+    end)
 
-        for _, Key in ipairs(Keys) do
-            Parts[#Parts + 1] = Inner .. Json.EncodeString(tostring(Key)) .. ": " .. Json.Encode(Value[Key], Indent + 1)
-        end
-
-        return "{\n" .. table.concat(Parts, ",\n") .. "\n" .. Pad .. "}"
-    elseif type(Value) == "string" then
-        return Json.EncodeString(Value)
-    elseif type(Value) == "number" or type(Value) == "boolean" then
-        return tostring(Value)
-    end
-
-    return "null"
+    task.defer(update)
+    return bar
 end
 
-local SaveManager = {}
-SaveManager.__index = SaveManager
+-- // Sidebar
+local Sidebar = {
+    LarguraAberta = 170,
+    LarguraFechada = 56,
+    AlturaTopo = 60,
+    Duracao = 0.25,
+    Titulo = "Ecohub",
+    Subtitulo = "Panel",
+    IconeFechar = "sidebar-close",
+    IconeAbrir = "sidebar-open",
+    TamanhoRecolher = 28,
+    IconeTamanhoRecolher = 14,
+    Aberta = true,
+    BotaoRecolher = nil,
+    IconeBotao = nil,
+    Barra = nil,
+    Divisor = nil,
+    Conteudo = nil,
+    Lista = nil,
+    RotuloTitulo = nil,
+    RotuloSubtitulo = nil,
+    Cabecalho = nil,
+    Textos = {},
+    Ouvintes = {}
+}
 
-local BaseProfile = "AutoSave"
-
-local function IsArray(Table)
-    local Count = 0
-
-    for Key in pairs(Table) do
-        if type(Key) ~= "number" or Key < 1 or Key % 1 ~= 0 then
-            return false
-        end
-
-        Count = Count + 1
-    end
-
-    return Count == #Table
+function Sidebar.Animar(Objeto, Propriedades)
+    local Info = TweenInfo.new(Sidebar.Duracao, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    TweenService:Create(Objeto, Info, Propriedades):Play()
 end
 
-local function Encode(Value, Depth)
-    Depth = Depth or 0
+function Sidebar.Ouvir(Funcao)
+    table.insert(Sidebar.Ouvintes, Funcao)
+end
 
-    local Kind = typeof(Value)
+function Sidebar.Avisar()
+    for _, Funcao in ipairs(Sidebar.Ouvintes) do
+        task.spawn(pcall, Funcao, Sidebar.Aberta)
+    end
+end
 
-    if Kind == "boolean" or Kind == "string" then
-        return Value
+function Sidebar.AtualizarRecolher()
+    local Posicao = Sidebar.Aberta and UDim2.new(1, -28, 0.5, 0) or UDim2.new(0.5, 0, 0.5, 0)
+    local Nome = Sidebar.Aberta and Sidebar.IconeFechar or Sidebar.IconeAbrir
+
+    Sidebar.IconeBotao.Image = Icons.Obter(Nome)
+    Sidebar.Animar(Sidebar.BotaoRecolher, { Position = Posicao })
+end
+
+function Sidebar.Alternar()
+    Sidebar.Aberta = not Sidebar.Aberta
+
+    local Largura = Sidebar.Aberta and Sidebar.LarguraAberta or Sidebar.LarguraFechada
+    local Transparencia = Sidebar.Aberta and 0 or 1
+
+    Sidebar.Animar(Sidebar.Barra, { Size = UDim2.new(0, Largura, 1, 0) })
+    Sidebar.Animar(Sidebar.Divisor, { Position = UDim2.fromOffset(Largura, 0) })
+    Sidebar.Animar(Sidebar.Conteudo, {
+        Position = UDim2.fromOffset(Largura + 1, 0),
+        Size = UDim2.new(1, -(Largura + 1), 1, 0)
+    })
+
+    for _, Texto in ipairs(Sidebar.Textos) do
+        Sidebar.Animar(Texto, { TextTransparency = Transparencia })
     end
 
-    if Kind == "number" then
-        if Value ~= Value or Value == math.huge or Value == -math.huge then
+    Sidebar.AtualizarRecolher()
+    Sidebar.Avisar()
+end
+
+function Sidebar.CriarRecolher(Pai)
+    local Botao = Instance.new("TextButton")
+    Botao.Name = "Recolher"
+    Botao.AnchorPoint = Vector2.new(0.5, 0.5)
+    Botao.Position = UDim2.new(1, -28, 0.5, 0)
+    Botao.Size = UDim2.fromOffset(Sidebar.TamanhoRecolher, Sidebar.TamanhoRecolher)
+    Botao.BackgroundTransparency = 1
+    Botao.BorderSizePixel = 0
+    Botao.AutoButtonColor = false
+    Botao.Text = ""
+    Botao.Parent = Pai
+
+    local Icone = Icons.Criar(Botao, Sidebar.IconeFechar, Sidebar.IconeTamanhoRecolher, Themes.Inactive)
+    Icone.AnchorPoint = Vector2.new(0.5, 0.5)
+    Icone.Position = UDim2.fromScale(0.5, 0.5)
+
+    Botao.MouseEnter:Connect(function()
+        Icone.ImageColor3 = Themes.Name
+    end)
+
+    Botao.MouseLeave:Connect(function()
+        Icone.ImageColor3 = Themes.Inactive
+    end)
+
+    Botao.Activated:Connect(function()
+        Sidebar.Alternar()
+    end)
+
+    Sidebar.BotaoRecolher = Botao
+    Sidebar.IconeBotao = Icone
+
+    return Botao
+end
+
+function Sidebar.Criar(Janela, Conteudo, Raio)
+    Sidebar.Aberta = true
+    Sidebar.Textos = {}
+    Sidebar.Ouvintes = {}
+    Sidebar.Conteudo = Conteudo
+
+    local Barra = Instance.new("Frame")
+    Barra.Name = "Sidebar"
+    Barra.Size = UDim2.new(0, Sidebar.LarguraAberta, 1, 0)
+    Barra.BackgroundColor3 = Themes.Palette
+    Barra.BorderSizePixel = 0
+    Barra.Parent = Janela
+
+    local CantoBarra = Instance.new("UICorner")
+    CantoBarra.CornerRadius = UDim.new(0, Raio)
+    CantoBarra.Parent = Barra
+
+    local Preenchimento = Instance.new("Frame")
+    Preenchimento.Name = "Preenchimento"
+    Preenchimento.AnchorPoint = Vector2.new(1, 0)
+    Preenchimento.Position = UDim2.fromScale(1, 0)
+    Preenchimento.Size = UDim2.new(0, Raio, 1, 0)
+    Preenchimento.BackgroundColor3 = Themes.Palette
+    Preenchimento.BorderSizePixel = 0
+    Preenchimento.Parent = Barra
+
+    local Cabecalho = Instance.new("Frame")
+    Cabecalho.Name = "Cabecalho"
+    Cabecalho.Size = UDim2.new(1, 0, 0, Sidebar.AlturaTopo)
+    Cabecalho.BackgroundTransparency = 1
+    Cabecalho.BorderSizePixel = 0
+    Cabecalho.ClipsDescendants = true
+    Cabecalho.Parent = Barra
+
+    local Titulo = Instance.new("TextLabel")
+    Titulo.Name = "Titulo"
+    Titulo.Position = UDim2.fromOffset(16, 12)
+    Titulo.Size = UDim2.new(1, -64, 0, 20)
+    Titulo.BackgroundTransparency = 1
+    Titulo.Text = Sidebar.Titulo
+    Titulo.TextColor3 = Themes.Name
+    Titulo.TextSize = 15
+    Titulo.Font = Enum.Font.GothamMedium
+    Titulo.TextXAlignment = Enum.TextXAlignment.Left
+    Titulo.TextTruncate = Enum.TextTruncate.AtEnd
+    Titulo.Parent = Cabecalho
+
+    local Subtitulo = Instance.new("TextLabel")
+    Subtitulo.Name = "Subtitulo"
+    Subtitulo.Position = UDim2.fromOffset(16, 32)
+    Subtitulo.Size = UDim2.new(1, -64, 0, 16)
+    Subtitulo.BackgroundTransparency = 1
+    Subtitulo.Text = Sidebar.Subtitulo
+    Subtitulo.TextColor3 = Themes.Inactive
+    Subtitulo.TextSize = 12
+    Subtitulo.Font = Enum.Font.Gotham
+    Subtitulo.TextXAlignment = Enum.TextXAlignment.Left
+    Subtitulo.TextTruncate = Enum.TextTruncate.AtEnd
+    Subtitulo.Parent = Cabecalho
+
+    table.insert(Sidebar.Textos, Titulo)
+    table.insert(Sidebar.Textos, Subtitulo)
+
+    Sidebar.RotuloTitulo = Titulo
+    Sidebar.RotuloSubtitulo = Subtitulo
+    Sidebar.Cabecalho = Cabecalho
+
+    Sidebar.CriarRecolher(Cabecalho)
+
+    local Lista = Instance.new("ScrollingFrame")
+    Lista.Name = "Lista"
+    Lista.Position = UDim2.fromOffset(0, Sidebar.AlturaTopo)
+    Lista.Size = UDim2.new(1, 0, 1, -Sidebar.AlturaTopo)
+    Lista.BackgroundTransparency = 1
+    Lista.BorderSizePixel = 0
+    Lista.ScrollBarThickness = 0
+    Lista.CanvasSize = UDim2.new(0, 0, 0, 0)
+    Lista.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    Lista.ScrollingDirection = Enum.ScrollingDirection.Y
+    Lista.Parent = Barra
+
+    local Espaco = Instance.new("UIPadding")
+    Espaco.PaddingLeft = UDim.new(0, 10)
+    Espaco.PaddingRight = UDim.new(0, 10)
+    Espaco.PaddingBottom = UDim.new(0, 10)
+    Espaco.Parent = Lista
+
+    local Layout = Instance.new("UIListLayout")
+    Layout.SortOrder = Enum.SortOrder.LayoutOrder
+    Layout.Padding = UDim.new(0, 4)
+    Layout.Parent = Lista
+
+    local Divisor = Instance.new("Frame")
+    Divisor.Name = "Divisor"
+    Divisor.Position = UDim2.fromOffset(Sidebar.LarguraAberta, 0)
+    Divisor.Size = UDim2.new(0, 1, 1, 0)
+    Divisor.BackgroundColor3 = Themes.Border
+    Divisor.BorderSizePixel = 0
+    Divisor.Parent = Janela
+
+    Scroll.Aplicar(Lista)
+
+    Sidebar.Barra = Barra
+    Sidebar.Divisor = Divisor
+    Sidebar.Lista = Lista
+
+    return Barra
+end
+
+
+-- // Librarys
+local Librarys = {
+    Window = nil,
+    Locale = Components.Locale,
+    Forward = {
+        "LoadFeature",
+        "LoadFeatures",
+        "LoadAllFeatures",
+        "PreloadFeatures",
+        "UnloadFeature",
+        "UnloadAllFeatures",
+        "GetLoadedFeatures",
+        "IsFeatureLoaded",
+        "ListFeatures",
+        "RefreshFeatures",
+        "SetFeaturesSource",
+        "SetElementsSource",
+        "ListElements",
+        "LoadElements",
+        "CreateTab",
+        "GetTab",
+        "SelectTab",
+        "TranslateGame"
+    }
+}
+
+function Librarys.Existe()
+    local Janela = Librarys.Window
+
+    if not Janela or Janela.Destroyed then
+        Notifications.Report("Window missing", "call CreateWindow first")
+        return nil
+    end
+
+    return Janela
+end
+
+for _, Metodo in ipairs(Librarys.Forward) do
+    Librarys[Metodo] = function(_, ...)
+        local Janela = Librarys.Existe()
+
+        if not Janela then
             return nil
         end
 
-        return Value
+        return Janela[Metodo](Janela, ...)
+    end
+end
+
+function Librarys.SetLanguage(Primeiro, Segundo)
+    Components.Locale.SetLang(rawequal(Primeiro, Librarys) and Segundo or Primeiro)
+end
+
+function Librarys.GetLanguage()
+    return Components.Locale.GetLang()
+end
+
+function Librarys.AddTranslations(Primeiro, Segundo)
+    return Components.Locale.AddMany(rawequal(Primeiro, Librarys) and Segundo or Primeiro)
+end
+
+function Librarys.Translate(Primeiro, Segundo)
+    return Components.Locale.Translate(tostring(rawequal(Primeiro, Librarys) and Segundo or Primeiro))
+end
+
+-- // Tabs
+local Vazio = {}
+
+setmetatable(Vazio, {
+    __index = function()
+        return function()
+            return Vazio
+        end
+    end
+})
+
+local TabsAusente = {
+    Lista = {},
+    AlturaCabecalho = 40,
+    Criar = function() end,
+    Destruir = function() end,
+    Selecionar = function() end,
+    Obter = function() return nil end,
+    Adicionar = function() return Vazio end
+}
+
+local Tabs = TabsAusente
+
+-- // Save
+local Save = {
+    Arquivo = "Ecohub.json",
+    Atraso = 1,
+    Raiz = nil,
+    Agendado = false,
+    Chave = tostring(game.PlaceId)
+}
+
+function Save.Suporta()
+    return type(isfile) == "function" and type(readfile) == "function" and type(writefile) == "function"
+end
+
+function Save.Codificar(Valor)
+    local Tipo = typeof(Valor)
+
+    if Tipo == "Color3" then
+        return { __t = "C", r = Valor.R, g = Valor.G, b = Valor.B }
     end
 
-    if Kind == "Color3" then
-        return { __t = "Color3", v = Value:ToHex() }
+    if Tipo == "EnumItem" then
+        return { __t = "E", v = tostring(Valor) }
     end
 
-    if Kind == "EnumItem" then
-        return { __t = "Enum", v = tostring(Value) }
-    end
+    if Tipo == "table" then
+        local Copia = {}
 
-    if Kind == "table" and Depth < 6 then
-        local Result: { [any]: any } = {}
-
-        if IsArray(Value) then
-            for _, Item in ipairs(Value) do
-                local Encoded = Encode(Item, Depth + 1)
-
-                if Encoded ~= nil then
-                    table.insert(Result, Encoded)
-                end
+        if #Valor > 0 then
+            for Indice, Item in ipairs(Valor) do
+                Copia[Indice] = Save.Codificar(Item)
             end
         else
-            for Key, Item in pairs(Value) do
-                local Encoded = Encode(Item, Depth + 1)
-
-                if Encoded ~= nil then
-                    Result[tostring(Key)] = Encoded
-                end
+            for Chave, Item in pairs(Valor) do
+                Copia[tostring(Chave)] = Save.Codificar(Item)
             end
         end
 
-        return Result
+        return Copia
+    end
+
+    if Tipo == "number" or Tipo == "string" or Tipo == "boolean" then
+        return Valor
     end
 
     return nil
 end
 
-local function Decode(Value, Depth)
-    if type(Value) ~= "table" then
-        return Value
+function Save.Decodificar(Valor)
+    if type(Valor) ~= "table" then
+        return Valor
     end
 
-    Depth = Depth or 0
-
-    if Depth > 6 then
-        return nil
+    if Valor.__t == "C" then
+        return Color3.new(Valor.r, Valor.g, Valor.b)
     end
 
-    local Tag = Value.__t
-
-    if Tag == "Color3" then
-        return ToColor(Value.v)
-    end
-
-    if Tag == "Enum" then
-        local Kind, Name = string.match(tostring(Value.v), "^Enum%.([%w_]+)%.([%w_]+)$")
-
-        if Kind then
-            local Success, Item = pcall(function()
-                return Enum[Kind][Name]
-            end)
-
-            if Success then
-                return Item
-            end
-        end
-
-        return nil
-    end
-
-    local Result = {}
-
-    for Key, Item in pairs(Value) do
-        Result[Key] = Decode(Item, Depth + 1)
-    end
-
-    return Result
-end
-
-function SaveManager.new(Path)
-    local self = setmetatable({}, SaveManager)
-
-    self.Path = Path
-    self.Entries = {}
-    self.Token = 0
-    self.Suspended = false
-    self.Destroyed = false
-    self.Warned = false
-    self.Data = nil
-    self.Game = nil
-    self.GameKey = nil
-    self.Active = BaseProfile
-    self.AutoEnabled = true
-    self.Last = nil
-
-    self:Read()
-    self:_Rename()
-
-    return self
-end
-
-function SaveManager:Read()
-    local Data = nil
-
-    if FileApi.Ready then
-        local Found, Exists = pcall(isfile, self.Path)
-
-        if Found and Exists then
-            local Opened, Body = pcall(readfile, self.Path)
-
-            if Opened and type(Body) == "string" and Body ~= "" then
-                local Parsed, Decoded = pcall(HttpService.JSONDecode, HttpService, Body)
-
-                if Parsed and type(Decoded) == "table" then
-                    Data = Decoded
-                else
-                    pcall(writefile, self.Path .. ".bak", Body)
-                    Report("Saves", self.Path .. " is corrupted, a copy was kept as " .. self.Path .. ".bak")
-                end
-            end
-        end
-    end
-
-    Data = Data or {}
-
-    if type(Data.Player) ~= "table" then
-        Data.Player = {}
-    end
-
-    if type(Data.Games) ~= "table" then
-        Data.Games = {}
-    end
-
-    if type(Data.Panel) ~= "table" then
-        Data.Panel = {}
-    end
-
-    self.Data = Data
-    self.AutoEnabled = Data.Panel.AutoSave ~= false
-
-    local Player = Players.LocalPlayer
-
-    if Player then
-        local Info = { Name = Player.Name, DisplayName = Player.DisplayName, UserId = Player.UserId }
-
-        for Key, Value in pairs(Info) do
-            Data.Player[Key] = Value
-        end
-    end
-
-    self:_Class()
-end
-
-function SaveManager:_Class()
-    local PlaceId = tostring(game.PlaceId)
-    local Games = self.Data.Games
-    local Key = nil
-    local Entry = nil
-
-    for Name, Item in pairs(Games) do
-        if type(Item) == "table" and tostring(Item.PlaceId) == PlaceId then
-            Key = Name
-            Entry = Item
-            break
-        end
-    end
-
-    if not Entry then
-        Key = "Place " .. PlaceId
-
-        if Games[Key] then
-            Key = Key .. " [" .. PlaceId .. "]"
-        end
-
-        Entry = { PlaceId = game.PlaceId, AutoSave = {} }
-        Games[Key] = Entry
-    end
-
-    if type(Entry.AutoSave) ~= "table" then
-        Entry.AutoSave = {}
-    end
-
-    if type(Entry.Profiles) ~= "table" then
-        Entry.Profiles = {}
-    end
-
-    Entry.GameId = game.GameId
-    Entry.LastPlayed = os.time()
-
-    local Active = Entry.Profile
-
-    if type(Active) ~= "string" or (Active ~= BaseProfile and type(Entry.Profiles[Active]) ~= "table") then
-        Active = BaseProfile
-    end
-
-    Entry.Profile = Active
-
-    self.Game = Entry
-    self.GameKey = Key
-    self.Active = Active
-
-    self:Queue()
-end
-
-function SaveManager:_Rename()
-    task.spawn(function()
-        local Success, Info = pcall(function()
-            return MarketplaceService:GetProductInfo(game.PlaceId)
+    if Valor.__t == "E" then
+        local Familia, Nome = string.match(tostring(Valor.v), "^Enum%.([^%.]+)%.([^%.]+)$")
+        local Sucesso, Item = pcall(function()
+            return Enum[Familia][Nome]
         end)
 
-        if self.Destroyed or not Success or type(Info) ~= "table" or type(Info.Name) ~= "string" or Info.Name == "" then
-            return
+        return Sucesso and Item or nil
+    end
+
+    local Copia = {}
+
+    for Chave, Item in pairs(Valor) do
+        Copia[Chave] = Save.Decodificar(Item)
+    end
+
+    return Copia
+end
+
+function Save.Carregar()
+    if Save.Raiz then
+        return Save.Raiz
+    end
+
+    Save.Raiz = {}
+
+    if Save.Suporta() and isfile(Save.Arquivo) then
+        local Sucesso, Dados = pcall(function()
+            return HttpService:JSONDecode(readfile(Save.Arquivo))
+        end)
+
+        if Sucesso and type(Dados) == "table" then
+            Save.Raiz = Dados
         end
-
-        local Name = Info.Name
-        local Games = self.Data.Games
-
-        if self.GameKey == Name then
-            return
-        end
-
-        if Games[Name] and Games[Name] ~= self.Game then
-            Name = Name .. " [" .. tostring(game.PlaceId) .. "]"
-
-            if self.GameKey == Name then
-                return
-            end
-        end
-
-        Games[self.GameKey] = nil
-        Games[Name] = self.Game
-        self.GameKey = Name
-
-        self:Queue()
-    end)
-end
-
-function SaveManager:Values()
-    if self.Active == BaseProfile then
-        return self.Game.AutoSave
     end
 
-    return self.Game.Profiles[self.Active]
-end
-
-function SaveManager:GetSetting(Key, Default)
-    local Value = self.Data.Panel[Key]
-
-    if Value == nil then
-        return Default
+    if type(Save.Raiz[Save.Chave]) ~= "table" then
+        Save.Raiz[Save.Chave] = {}
     end
 
-    local Decoded = Decode(Value)
-
-    if Decoded == nil then
-        return Default
-    end
-
-    return Decoded
+    return Save.Raiz
 end
 
-function SaveManager:SetSetting(Key, Value)
-    self.Data.Panel[Key] = Encode(Value)
-    self:Queue()
-end
+function Save.Escrever()
+    Save.Agendado = false
 
-function SaveManager:GetAuto(Key, Default)
-    local Value = self.Game.AutoSave[tostring(Key)]
-
-    if Value == nil then
-        return Default
-    end
-
-    local Decoded = Decode(Value)
-
-    if Decoded == nil then
-        return Default
-    end
-
-    return Decoded
-end
-
-function SaveManager:SetAuto(Key, Value)
-    self.Game.AutoSave[tostring(Key)] = Encode(Value)
-    self:Queue()
-end
-
-function SaveManager:DeleteAuto(Key)
-    self.Game.AutoSave[tostring(Key)] = nil
-    self:Queue()
-end
-
-function SaveManager:Register(Flag, Getter, Setter)
-    if self.Destroyed or type(Flag) ~= "string" or type(Getter) ~= "function" or type(Setter) ~= "function" then
+    if not Save.Suporta() or not Save.Raiz then
         return
     end
 
-    self.Entries[Flag] = { Get = Getter, Set = Setter }
+    local Sucesso, Texto = pcall(HttpService.JSONEncode, HttpService, Save.Raiz)
 
-    local Stored = self:Values()[Flag]
-
-    if self.AutoEnabled and Stored ~= nil then
-        self:_Apply(Flag, Stored)
+    if Sucesso then
+        pcall(writefile, Save.Arquivo, Texto)
     end
 end
 
-function SaveManager:Unregister(Flag)
-    self.Entries[Flag] = nil
-end
-
-function SaveManager:_Apply(Flag, Stored)
-    local Entry = self.Entries[Flag]
-    local Value = Decode(Stored)
-
-    if not Entry or Value == nil then
+function Save.Agendar()
+    if Save.Agendado then
         return
     end
 
-    local WasSuspended = self.Suspended
-    self.Suspended = true
-
-    local Success, Failure = pcall(Entry.Set, Value, not Config.RestoreFires)
-
-    self.Suspended = WasSuspended
-
-    if not Success then
-        Report("Save restore failed", Flag .. ": " .. tostring(Failure))
-    end
+    Save.Agendado = true
+    task.delay(Save.Atraso, Save.Escrever)
 end
 
-function SaveManager:Apply()
-    local Values = self:Values()
-    local Flags = {}
+function Save.Alinhar(...)
+    local Argumentos = { ... }
 
-    for Flag in pairs(self.Entries) do
-        table.insert(Flags, Flag)
+    if rawequal(Argumentos[1], Save) then
+        return Argumentos[2], Argumentos[3]
     end
 
-    for _, Flag in ipairs(Flags) do
-        local Stored = Values[Flag]
-
-        if Stored ~= nil then
-            self:_Apply(Flag, Stored)
-        end
-    end
-
-    self:Queue()
+    return Argumentos[1], Argumentos[2]
 end
 
-function SaveManager:Collect()
-    if not self.AutoEnabled then
-        return
+function Save.Get(...)
+    local Chave, Padrao = Save.Alinhar(...)
+    local Valor = Save.Carregar()[Save.Chave][tostring(Chave)]
+
+    if Valor == nil then
+        return Padrao
     end
 
-    local Values = self:Values()
-
-    for Flag, Entry in pairs(self.Entries) do
-        local Success, Value = pcall(Entry.Get)
-
-        if Success then
-            Values[Flag] = Encode(Value)
-        end
-    end
+    return Save.Decodificar(Valor)
 end
 
-function SaveManager:Write()
-    if self.Destroyed then
-        return false
-    end
+function Save.Set(...)
+    local Chave, Valor = Save.Alinhar(...)
 
-    self:Collect()
-
-    local Encoded, Body = pcall(Json.Encode, self.Data)
-
-    if not Encoded then
-        Report("Save failed", Body)
-        return false
-    end
-
-    if not FileApi.Ready then
-        if not self.Warned then
-            self.Warned = true
-            Report("Saves", "this executor has no file functions, nothing will be saved", "Warning")
-        end
-
-        return false
-    end
-
-    if Body == self.Last then
-        return true
-    end
-
-    local Written, Failure = pcall(writefile, self.Path, Body)
-
-    if not Written then
-        Report("Save failed", Failure)
-        return false
-    end
-
-    self.Last = Body
-
-    return true
+    Save.Carregar()[Save.Chave][tostring(Chave)] = Save.Codificar(Valor)
+    Save.Agendar()
 end
 
-function SaveManager:Queue()
-    if self.Destroyed or self.Suspended then
-        return
-    end
+function Save.Delete(...)
+    local Chave = Save.Alinhar(...)
 
-    self.Token = self.Token + 1
-
-    local Token = self.Token
-
-    task.delay(Config.SaveDelay, function()
-        if not self.Destroyed and self.Token == Token then
-            self:Write()
-        end
-    end)
+    Save.Carregar()[Save.Chave][tostring(Chave)] = nil
+    Save.Agendar()
 end
 
-function SaveManager:Changed(Flag)
-    if self.AutoEnabled and self.Entries[Flag] then
-        self:Queue()
+function Save.Flush()
+    if Save.Agendado then
+        Save.Escrever()
     end
-end
-
-function SaveManager:Flush()
-    self.Token = self.Token + 1
-    return self:Write()
-end
-
-function SaveManager:SetAutoSave(State)
-    State = State and true or false
-
-    if State == self.AutoEnabled then
-        return
-    end
-
-    self.AutoEnabled = State
-    self.Data.Panel.AutoSave = State
-    self:Queue()
-end
-
-function SaveManager:ListProfiles()
-    local Names = {}
-
-    for Name, Profile in pairs(self.Game.Profiles) do
-        if type(Profile) == "table" then
-            table.insert(Names, Name)
-        end
-    end
-
-    table.sort(Names)
-    table.insert(Names, 1, BaseProfile)
-
-    return Names
-end
-
-function SaveManager:NextName()
-    local Index = 1
-
-    while self.Game.Profiles["Profile " .. Index] do
-        Index = Index + 1
-    end
-
-    return "Profile " .. Index
-end
-
-function SaveManager:SetProfile(Name)
-    if Name == self.Active or (Name ~= BaseProfile and type(self.Game.Profiles[Name]) ~= "table") then
-        return false
-    end
-
-    self:Write()
-
-    self.Active = Name
-    self.Game.Profile = Name
-
-    self:Apply()
-    return true
-end
-
-function SaveManager:CreateProfile(Name)
-    if type(Name) ~= "string" or Name == "" or Name == BaseProfile then
-        Name = self:NextName()
-    end
-
-    if self.Game.Profiles[Name] then
-        return nil
-    end
-
-    self:Collect()
-
-    local Copy = {}
-
-    for Flag, Stored in pairs(self:Values()) do
-        Copy[Flag] = Stored
-    end
-
-    self.Game.Profiles[Name] = Copy
-    self.Active = Name
-    self.Game.Profile = Name
-
-    self:Queue()
-    return Name
-end
-
-function SaveManager:DeleteProfile(Name)
-    if Name == BaseProfile or type(self.Game.Profiles[Name]) ~= "table" then
-        return false
-    end
-
-    self.Game.Profiles[Name] = nil
-
-    if self.Active == Name then
-        self.Active = BaseProfile
-        self.Game.Profile = BaseProfile
-        self:Apply()
-    else
-        self:Queue()
-    end
-
-    return true
-end
-
-function SaveManager:Destroy()
-    self.Destroyed = true
-    self.Entries = {}
 end
 
 -- // Features
-local Librarys = { Window = nil }
+local Report = Notifications.Report
+local env = Runtime.Env
 
-local FEATURE_HEADER = "local Window, Library = ...; local Windows, Librarys = Window, Library; "
-
-local Features = {}
-Features.__index = Features
-
-function Features.new(window)
-    local self = setmetatable({}, Features)
-    self.Window = window
-    self.Loaded = {}
-    self.Order = {}
-    self.Loading = {}
-    self.Downloads = {}
-    self.Queue = {}
-    self.Running = 0
-    self.ElementsReady = false
-    self.Index = nil
-    self.IndexLoading = false
-    self.IndexToken = 0
-    self.IndexFailed = 0
-    self.IndexStamp = 0
-    self.Known = nil
-    self.Head = nil
-    self.Watched = {}
-    self.WatchAll = false
-    self.Watching = false
-    self.Active = {}
-    self.Source = Source.Build(Github.Repo, Github.Branch, Github.FeaturesPath)
-    self.Config = {
+local Features = {
+    Header = "local Window, Library = ...; local Windows, Librarys = Window, Library; ",
+    Defaults = {
         Retries = 3,
         MaxParallel = 6,
         Parallel = 3,
@@ -3076,7 +1842,34 @@ function Features.new(window)
         WatchBlind = 120,
         ReloadGuard = 60
     }
-    return self
+}
+
+function Features.Init(Window)
+    Features.Window = Window
+    Features.Loaded = {}
+    Features.Order = {}
+    Features.Loading = {}
+    Features.Downloads = {}
+    Features.Queue = {}
+    Features.Running = 0
+    Features.ElementsReady = false
+    Features.Index = nil
+    Features.IndexLoading = false
+    Features.IndexToken = 0
+    Features.IndexFailed = 0
+    Features.IndexStamp = 0
+    Features.Known = nil
+    Features.Head = nil
+    Features.Watched = {}
+    Features.WatchAll = false
+    Features.Watching = false
+    Features.Active = {}
+    Features.Source = Source.Build(Github.Repo, Github.Branch, Github.FeaturesPath)
+    Features.Config = {}
+
+    for Chave, Valor in pairs(Features.Defaults) do
+        Features.Config[Chave] = Valor
+    end
 end
 
 function Features._ToRaw(url)
@@ -3588,7 +2381,7 @@ function Features:_Validate(body)
     if string.find(head, "^%s*<!doctype html") or string.find(head, "^%s*<html") then
         return nil, "response is a web page, not a script"
     end
-    local chunk, failure = loadstring(Util.Prepare(body, FEATURE_HEADER))
+    local chunk, failure = loadstring(Util.Prepare(body, Features.Header))
     if not chunk then
         return nil, "compile: " .. tostring(failure), true
     end
@@ -4108,2813 +2901,148 @@ function Features:SetSource(url)
     return true
 end
 
--- // Windows
--- // ScrollArea
-function Util.ScrollArea(scroll)
-    scroll.ScrollBarThickness = 0
-    scroll.ScrollBarImageTransparency = 1
+-- // Ecohub
+local Ecohub = {
+    Largura = 653,
+    Altura = 402,
+    Raio = 16,
+    Destroyed = false,
+    Title = "Ecohub",
+    Subtitle = "Panel",
+    Gui = nil,
+    Window = nil,
+    Content = nil,
+    Elements = nil,
+    Conexoes = {},
+    Tabs = TabsAusente.Lista,
+    Theme = Themes,
+    Features = Features,
+    Save = Save,
+    Util = Util,
+    IsTouch = Runtime.Touch,
+    Locale = Components.Locale,
+    GetIcon = Icons.Obter,
+    CreateIcon = Util.Icon,
+    Report = Notifications.Report,
+    GameConexao = nil
+}
 
-    local parent = scroll.Parent
-    local width = Config.ScrollWidth
-
-    local bar = Util.Create("Frame", {
-        Name = "ScrollArea",
-        AnchorPoint = scroll.AnchorPoint,
-        Position = scroll.Position,
-        Size = scroll.Size,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ZIndex = scroll.ZIndex + 5
-    }, parent)
-
-    local track = Util.Create("Frame", {
-        Name = "Track",
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -2, 0, 2),
-        Size = UDim2.new(0, width + 2, 1, -4),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0
-    }, bar)
-
-    local thumb = Util.Create("Frame", {
-        Name = "Thumb",
-        AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -1, 0, 0),
-        Size = UDim2.fromOffset(width, 24),
-        BackgroundColor3 = Theme.Inactive,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Active = false,
-        Visible = false
-    }, track)
-    Util.Corner(thumb, width / 2)
-
-    local shown = false
-    local overScroll = false
-    local overThumb = false
-    local dragging = false
-    local last = 0
-
-    local function paint()
-        local target = 1
-
-        if shown then
-            target = (overThumb or dragging) and 0.2 or 0.55
-        end
-
-        Util.Tween(thumb, Config.ScrollTween, { BackgroundTransparency = target })
-    end
-
-    local function reveal()
-        last = os.clock()
-
-        if shown then
-            return
-        end
-
-        shown = true
-        thumb.Active = true
-        paint()
-
-        task.spawn(function()
-            while shown and thumb.Parent do
-                task.wait(0.15)
-
-                if not (overScroll or overThumb or dragging) and os.clock() - last > Config.ScrollHold then
-                    shown = false
-                    thumb.Active = false
-                    paint()
-                end
-            end
-        end)
-    end
-
-    local function update()
-        local view = scroll.AbsoluteSize.Y
-        local canvas = scroll.AbsoluteCanvasSize.Y
-        local room = track.AbsoluteSize.Y
-        local range = canvas - view
-
-        if range <= 1 or view <= 0 or room <= 0 then
-            thumb.Visible = false
-            return
-        end
-
-        local height = math.clamp(room * view / canvas, 24, room)
-        local alpha = math.clamp(scroll.CanvasPosition.Y / range, 0, 1)
-
-        thumb.Size = UDim2.fromOffset(width, height)
-        thumb.Position = UDim2.new(1, -1, 0, alpha * (room - height))
-        thumb.Visible = true
-    end
-
-    local function mirror()
-        bar.AnchorPoint = scroll.AnchorPoint
-        bar.Position = scroll.Position
-        bar.Size = scroll.Size
-        update()
-    end
-
-    for _, property in ipairs({ "AnchorPoint", "Position", "Size" }) do
-        scroll:GetPropertyChangedSignal(property):Connect(mirror)
-    end
-
-    scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
-    scroll:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(update)
-    track:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
-    scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-        update()
-        reveal()
-    end)
-
-    if parent:IsA("GuiObject") then
-        parent:GetPropertyChangedSignal("Visible"):Connect(update)
-    end
-
-    scroll.MouseEnter:Connect(function()
-        overScroll = true
-        reveal()
-    end)
-
-    scroll.MouseLeave:Connect(function()
-        overScroll = false
-        last = os.clock()
-    end)
-
-    scroll.MouseMoved:Connect(function()
-        if shown then
-            last = os.clock()
-        else
-            reveal()
-        end
-    end)
-
-    thumb.MouseEnter:Connect(function()
-        overThumb = true
-        paint()
-    end)
-
-    thumb.MouseLeave:Connect(function()
-        overThumb = false
-        last = os.clock()
-        paint()
-    end)
-
-    thumb.InputBegan:Connect(function(input)
-        if not shown or not Util.IsPress(input) then
-            return
-        end
-
-        dragging = true
-        paint()
-
-        local startY = input.Position.Y
-        local startCanvas = scroll.CanvasPosition.Y
-        local moveConnection
-        local endConnection
-
-        local function finish()
-            dragging = false
-            last = os.clock()
-
-            if moveConnection then
-                moveConnection:Disconnect()
-            end
-
-            if endConnection then
-                endConnection:Disconnect()
-            end
-
-            paint()
-        end
-
-        moveConnection = UserInputService.InputChanged:Connect(function(move)
-            if not Util.IsMove(move) then
-                return
-            end
-
-            local room = track.AbsoluteSize.Y
-            local travel = room - thumb.AbsoluteSize.Y
-            local range = scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteSize.Y
-
-            if travel <= 0 or range <= 0 then
-                return
-            end
-
-            local delta = move.Position.Y - startY
-            scroll.CanvasPosition = Vector2.new(scroll.CanvasPosition.X, math.clamp(startCanvas + delta * range / travel, 0, range))
-        end)
-
-        endConnection = UserInputService.InputEnded:Connect(function(ended)
-            if Util.IsPress(ended) then
-                finish()
-            end
-        end)
-    end)
-
-    task.defer(update)
-    return bar
+function Ecohub.Reiniciar()
+    Ecohub.Destroyed = false
+    Ecohub.Conexoes = {}
+    Ecohub.GameConexao = nil
+    Ecohub.Elements = nil
 end
 
-function Util.Card(Parent, LayoutOrder)
-    local Card = Util.Create("Frame", {
-        Name = "Holder",
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-        BorderSizePixel = 0,
-        LayoutOrder = LayoutOrder or 1
-    }, Parent)
-    Card:SetAttribute("NoTheme", true)
-    Util.Corner(Card, 8)
-    Util.Create("UIGradient", {
-        Color = ColorSequence.new(Theme.GradientTop, Theme.GradientBottom),
-        Rotation = 90
-    }, Card)
-    Util.Create("UIStroke", { Name = "Border", Color = Theme.Border, Thickness = 1 }, Card)
-    Util.Padding(Card, 4, 4, 0, 0)
-    Util.List(Card, Config.ElementGap)
-
-    return Card
-end
-
-local Windows = {}
-Windows.__index = Windows
-Windows.Font = Enum.Font.Gotham
-
-local function ResolveSize(Value)
-    if typeof(Value) ~= "UDim2" then
-        return UDim2.fromOffset(620, 350)
-    end
-
-    local Width = Value.X.Scale == 0 and math.max(Value.X.Offset, 420) or Value.X.Offset
-    local Height = Value.Y.Scale == 0 and math.max(Value.Y.Offset, 260) or Value.Y.Offset
-
-    return UDim2.new(Value.X.Scale, Width, Value.Y.Scale, Height)
-end
-
-local function ResolveLayout(Value)
-    if string.lower(tostring(Value or Config.SectionLayout)) == "compact" then
-        return "Compact"
-    end
-
-    return "Default"
-end
-
-function Windows.new(Options)
-    Options = type(Options) == "table" and Options or {}
-
-    local Previous = env.EcoHubPanel
-
-    if type(Previous) == "table" and type(Previous.Destroy) == "function" then
-        pcall(Previous.Destroy, Previous)
-    end
-
-    local self = setmetatable({}, Windows)
-
-    self.Name = "Ecohub"
-    self.Title = tostring(Options.Title or "Ecohub")
-    self.Subtitle = tostring(Options.SubTitle or Options.Subtitle or "Panel")
-    self.Size = ResolveSize(Options.Size)
-    self.ToggleKey = typeof(Options.MinimizeKey) == "EnumItem" and Options.MinimizeKey or Enum.KeyCode.RightShift
-    self.KeyLocked = typeof(Options.MinimizeKey) == "EnumItem"
-    self.MaxQuery = 48
-    self.Query = ""
-    self.Visible = true
-    self.Connections = {}
-    self.SearchChanged = Instance.new("BindableEvent")
-
-    self.SearchOpen = false
-    self.SearchRenderId = 0
-    self.SearchItems = {}
-    self.SearchSelected = 0
-
-    self.SettingsOpen = false
-    self.SettingsSections = {}
-
-    self.Theme = Theme
-    self.ThemeName = "Default"
-    self.ThemeToken = 0
-
-    self.SectionOrder = 0
-    self.SideSections = {}
-    self.SideSectionsByName = {}
-    self.Tabs = {}
-    self.ActiveTab = nil
-
-    self.Elements = nil
-
-    self.Util = Util
-    self.Config = Config
-    self.GetIcon = GetIcon
-    self.Report = Report
-    self.IsTouch = IsTouch
-    self.Destroyed = false
-    self.Crumbs = nil
-    self.Features = Features.new(self)
-    self.FeatureConfig = self.Features.Config
-
-    self.Saves = SaveManager.new(Config.SaveFile)
-    Machine.Attach(self.Saves)
-    self:_BuildPanelApi()
-    self:_LoadSaved()
-
-    local Success, Result = pcall(function()
-        self:_Build()
-        self:_BuildElements()
-        self:_BuildSearch()
-        self:_BuildSettings()
-        self:_BuildToggle()
-        self:_BindSearch()
-        self:_BindSearchKeys()
-        self:_BindSettings()
-        self:_BindDrag()
-        self:_BindToggle()
-        self:_BindToggleDrag()
-        self:_BuildThemeSettings()
-        self:_BuildSaveSettings()
-        self:_BindAutoSave()
-        self:_BindLocale()
-    end)
-
-    if not Success then
-        Report("Window failed", Result)
-        self:Destroy()
-        return nil
-    end
-
-    return self
-end
-
-function Windows:_BuildPanelApi()
-    local Window = self
-
-    local function Unwrap(Owner, First, Second, Third)
-        if rawequal(First, Owner) then
-            return Second, Third
-        end
-
-        return First, Second
-    end
-
-    self.CreateIcon = Util.Icon
-
-    self.Locale = Locale
-
-    self.Error = function(First, Second, Third)
-        local Title, Detail = Unwrap(Window, First, Second, Third)
-        Report(tostring(Title or "Error"), tostring(Detail or ""))
-    end
-
-    local SaveApi = {}
-
-    function SaveApi.Get(First, Second, Third)
-        local Key, Default = Unwrap(SaveApi, First, Second, Third)
-
-        if not Window.Saves then
-            return Default
-        end
-
-        return Window.Saves:GetAuto(Key, Default)
-    end
-
-    function SaveApi.Set(First, Second, Third)
-        local Key, Value = Unwrap(SaveApi, First, Second, Third)
-
-        if Window.Saves then
-            Window.Saves:SetAuto(Key, Value)
-        end
-    end
-
-    function SaveApi.Delete(First, Second)
-        local Key = Unwrap(SaveApi, First, Second)
-
-        if Window.Saves then
-            Window.Saves:DeleteAuto(Key)
-        end
-    end
-
-    self.Save = SaveApi
-end
-
-function Windows:_LoadSaved()
-    self.Saves:SetSetting("WindowPosition", nil)
-    self.Saves:SetSetting("TogglePosition", nil)
-
-    local KeyName = self.Saves:GetSetting("ToggleKey")
-
-    if not self.KeyLocked and type(KeyName) == "string" then
-        local Success, Key = pcall(function()
-            return Enum.KeyCode[KeyName]
-        end)
-
-        if Success and Key then
-            self.ToggleKey = Key
-        end
-    end
-
-    local Name = self.Saves:GetSetting("Theme", "Default")
-    local Colors = Themes.Parse(self.Saves:GetSetting("ThemeColors"))
-
-    if type(Name) == "string" and string.lower(Name) ~= "default" and Colors then
-        for Key, Color in pairs(BuildPalette(Colors)) do
-            Theme[Key] = Color
-        end
-
-        self.ThemeName = Name
-    end
-end
-
-function Windows:_Build()
-    local PlayerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-    local Old = PlayerGui:FindFirstChild(self.Name)
-
-    if Old then
-        Old:Destroy()
-    end
-
-    self.Gui = Util.Create("ScreenGui", {
-        Name = self.Name,
-        ResetOnSpawn = false,
-        IgnoreGuiInset = true,
-        DisplayOrder = 100,
-        ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    }, PlayerGui)
-
-    table.insert(self.Connections, self.Gui.Destroying:Connect(function()
-        self:Destroy()
-    end))
-
-    self.Window = Util.Create("Frame", {
-        Name = "Window",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = self.Size,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0
-    }, self.Gui)
-
-    self.Main = Util.Create("Frame", {
-        Name = "Main",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Theme.Background,
-        BorderSizePixel = 0,
-        ClipsDescendants = true
-    }, self.Window)
-    Util.Corner(self.Main, 10)
-
-    local Border = Util.Create("Frame", {
-        Name = "Border",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ZIndex = 50
-    }, self.Window)
-    Util.Corner(Border, 10)
-    Util.Create("UIStroke", {
-        Color = Theme.Border,
-        Thickness = 1,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    }, Border)
-
-    self.Sidebar = Util.Create("Frame", {
-        Name = "Sidebar",
-        Size = UDim2.new(0, Config.SidebarWidth, 1, 0),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0
-    }, self.Main)
-
-    Util.Create("Frame", {
-        Name = "Line",
-        Position = UDim2.new(1, 0, 0, 0),
-        Size = UDim2.new(0, 1, 1, 0),
-        BackgroundColor3 = Theme.Divider,
-        BorderSizePixel = 0
-    }, self.Sidebar)
-
-    self.Dashboard = Util.Create("Frame", {
-        Name = "Dashboard",
-        Size = UDim2.new(1, 0, 0, 56),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0
-    }, self.Sidebar)
-
-    self.TitleLabel = Util.Create("TextLabel", {
-        Name = "Title",
-        Position = UDim2.fromOffset(14, 16),
-        Size = UDim2.new(1, -24, 0, 18),
-        BackgroundTransparency = 1,
-        Text = self.Title,
-        TextColor3 = Theme.Text,
-        TextSize = 15,
-        Font = Enum.Font.SourceSansBold,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, self.Dashboard)
-
-    self.SubtitleLabel = Util.Create("TextLabel", {
-        Name = "Subtitle",
-        Position = UDim2.fromOffset(14, 34),
-        Size = UDim2.new(1, -24, 0, 14),
-        BackgroundTransparency = 1,
-        Text = self.Subtitle,
-        TextColor3 = Theme.Subtitle,
-        TextSize = 12,
-        Font = Enum.Font.SourceSans,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, self.Dashboard)
-
-    self.TabList = Util.Create("ScrollingFrame", {
-        Name = "TabList",
-        Position = UDim2.fromOffset(0, 56),
-        Size = UDim2.new(1, 0, 1, -56),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ScrollBarThickness = 0,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y
-    }, self.Sidebar)
-    Util.Padding(self.TabList, 2, 8, 10, 10)
-    Util.List(self.TabList, 8)
-    Util.ScrollArea(self.TabList)
-
-    self.ContentArea = Util.Create("Frame", {
-        Name = "ContentArea",
-        Position = UDim2.fromOffset(Config.SidebarWidth + 1, 0),
-        Size = UDim2.new(1, -(Config.SidebarWidth + 1), 1, 0),
-        BackgroundTransparency = 1
-    }, self.Main)
-
-    self.Header = Util.Create("Frame", {
-        Name = "Header",
-        Size = UDim2.new(1, 0, 0, 40),
-        BackgroundTransparency = 1
-    }, self.ContentArea)
-
-    self.PageHolder = Util.Create("Frame", {
-        Name = "PageHolder",
-        Position = UDim2.fromOffset(0, 40),
-        Size = UDim2.new(1, 0, 1, -40),
-        BackgroundTransparency = 1
-    }, self.ContentArea)
-
-    self.Breadcrumb = Util.Create("Frame", {
-        Name = "Breadcrumb",
-        Position = UDim2.fromOffset(14, 0),
-        Size = UDim2.new(1, -200, 1, 0),
-        BackgroundTransparency = 1,
-        ClipsDescendants = true
-    }, self.Header)
-    Util.List(self.Breadcrumb, 4, {
-        FillDirection = Enum.FillDirection.Horizontal,
-        VerticalAlignment = Enum.VerticalAlignment.Center
-    })
-
-    self.SettingsButton = Util.Create("ImageButton", {
-        Name = "Settings",
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -14, 0.5, 0),
-        Size = UDim2.fromOffset(20, 20),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        AutoButtonColor = false,
-        Image = GetIcon("settings"),
-        ImageColor3 = Theme.Inactive
-    }, self.Header)
-
-    self.SearchBar = Util.Create("Frame", {
-        Name = "SearchBar",
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -44, 0.5, 0),
-        Size = UDim2.fromOffset(140, IsTouch and 30 or 26),
-        BackgroundColor3 = Theme.Field,
-        BorderSizePixel = 0,
-        ClipsDescendants = true
-    }, self.Header)
-    Util.Corner(self.SearchBar, 6)
-    Util.Create("UIStroke", {
-        Color = Theme.Border,
-        Thickness = 1,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    }, self.SearchBar)
-
-    local SearchIcon = Util.Icon(self.SearchBar, "search", 14, Theme.Dim)
-    SearchIcon.AnchorPoint = Vector2.new(0, 0.5)
-    SearchIcon.Position = UDim2.new(0, 8, 0.5, 0)
-
-    self.SearchButton = Util.Create("TextButton", {
-        Name = "SearchButton",
-        Position = UDim2.fromOffset(28, 0),
-        Size = UDim2.new(1, -34, 1, 0),
-        BackgroundTransparency = 1,
-        AutoButtonColor = false,
-        Text = Locale.Translate("Search..."),
-        TextColor3 = Theme.Placeholder,
-        TextSize = 13,
-        Font = Enum.Font.SourceSans,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, self.SearchBar)
-end
-
-function Windows:_BuildElements()
-    local Previous = env.EcoHubElements
-
-    if type(Previous) == "table" then
-        Previous.Destroyed = true
-    end
-
-    self.Elements = ElementRegistry.new()
-    self.Elements.Panel = self
-    self.Elements.OnChanged = function()
-        self:RefreshSearch()
-        self:_QueueFit()
-    end
-
-    env.EcoHubPanel = self
-    env.EcoHubElements = self.Elements
-    env.EcoHubSaves = self.Saves
-end
-
-function Windows:LoadElements(Force)
-    if self.Elements then
-        self.Elements.Load(nil, Force)
-    end
-end
-
-function Windows:ListElements()
-    if self.Elements then
-        return self.Elements.List()
-    end
-
-    return {}
-end
-
-function Windows:_CreatePalette(Name, IconName, Side)
-    local Palette = { Token = 0 }
-
-    Palette.Overlay = Util.Create("TextButton", {
-        Name = Name .. "Overlay",
-        Size = UDim2.fromScale(1, 1),
-        BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        AutoButtonColor = false,
-        Text = "",
-        Visible = false,
-        ZIndex = 20
-    }, self.Main)
-    Util.Corner(Palette.Overlay, 10)
-
-    Palette.Frame = Util.Create("Frame", {
-        Name = Name .. "Frame",
-        AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.new(0.5, 0, 0, 46),
-        Size = UDim2.new(1, -20, 0, 93),
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-        BorderSizePixel = 0,
-        Active = true,
-        Visible = false,
-        ClipsDescendants = true,
-        ZIndex = 21
-    }, self.Main)
-    Palette.Frame:SetAttribute("NoTheme", true)
-    Util.Corner(Palette.Frame, 12)
-    Util.Stroke(Palette.Frame, Theme.BorderHover, 1)
-    Util.Create("UIGradient", {
-        Color = ColorSequence.new(Theme.GradientTop, Theme.GradientBottom),
-        Rotation = 90
-    }, Palette.Frame)
-    Util.Create("UISizeConstraint", { MaxSize = Vector2.new(340, math.huge) }, Palette.Frame)
-    Palette.Scale = Util.Create("UIScale", { Scale = 0.96 }, Palette.Frame)
-
-    Palette.Header = Util.Create("Frame", {
-        Name = "Header",
-        Size = UDim2.new(1, 0, 0, 44),
-        BackgroundTransparency = 1,
-        ClipsDescendants = true
-    }, Palette.Frame)
-
-    local Icon = Util.Icon(Palette.Header, IconName, 16, Theme.Dim)
-    Icon.AnchorPoint = Vector2.new(0, 0.5)
-    Icon.Position = UDim2.new(0, 12, 0.5, 0)
-
-    Palette.Close = Util.Create("TextButton", {
-        Name = "Close",
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -8, 0.5, 0),
-        Size = UDim2.fromOffset(28, 28),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        AutoButtonColor = false,
-        Text = ""
-    }, Palette.Header)
-
-    Palette.CloseIcon = Util.Icon(Palette.Close, "x", 14, Theme.Dim)
-    Palette.CloseIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-    Palette.CloseIcon.Position = UDim2.fromScale(0.5, 0.5)
-
-    Util.Create("Frame", {
-        Name = "Divider",
-        Size = UDim2.new(1, 0, 0, 1),
-        Position = UDim2.fromOffset(0, 44),
-        BackgroundColor3 = Theme.Divider,
-        BorderSizePixel = 0
-    }, Palette.Frame)
-
-    Palette.List = Util.Create("ScrollingFrame", {
-        Name = "List",
-        Size = UDim2.new(1, 0, 0, 48),
-        Position = UDim2.fromOffset(0, 45),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ScrollBarThickness = 4,
-        ScrollBarImageColor3 = Theme.Inactive,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        ScrollingDirection = Enum.ScrollingDirection.Y,
-        ClipsDescendants = true
-    }, Palette.Frame)
-    Util.Padding(Palette.List, 4, 4, Side, Side)
-    Palette.Layout = Util.List(Palette.List, 2)
-
-    table.insert(self.Connections, Palette.Layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-        self:_ResizePalette(Palette)
-    end))
-
-    table.insert(self.Connections, Palette.Close.MouseEnter:Connect(function()
-        Util.Tween(Palette.CloseIcon, Config.TweenInfo, { ImageColor3 = Theme.Name })
-    end))
-
-    table.insert(self.Connections, Palette.Close.MouseLeave:Connect(function()
-        Util.Tween(Palette.CloseIcon, Config.TweenInfo, { ImageColor3 = Theme.Dim })
-    end))
-
-    return Palette
-end
-
-function Windows:_ResizePalette(Palette)
-    local Limit = math.clamp(self.Main.AbsoluteSize.Y - 112, 96, 230)
-    local Height = math.clamp(Palette.Layout.AbsoluteContentSize.Y + 8, 48, Limit)
-
-    Palette.List.Size = UDim2.new(1, 0, 0, Height)
-    Palette.Frame.Size = UDim2.new(1, -20, 0, 45 + Height)
-end
-
-function Windows:_ShowPalette(Palette)
-    Palette.Token = Palette.Token + 1
-
-    Palette.Overlay.Visible = true
-    Palette.Frame.Visible = true
-    Palette.Overlay.BackgroundTransparency = 1
-    Palette.Scale.Scale = 0.96
-
-    Util.Tween(Palette.Overlay, Config.TweenInfo, { BackgroundTransparency = 0.5 })
-    Util.Tween(Palette.Scale, Config.TweenInfo, { Scale = 1 })
-end
-
-function Windows:_HidePalette(Palette)
-    Palette.Token = Palette.Token + 1
-
-    local Token = Palette.Token
-
-    Util.Tween(Palette.Scale, Config.TweenInfo, { Scale = 0.96 })
-
-    local Tween = Util.Tween(Palette.Overlay, Config.TweenInfo, { BackgroundTransparency = 1 })
-
-    Tween.Completed:Connect(function()
-        if Palette.Token == Token then
-            Palette.Overlay.Visible = false
-            Palette.Frame.Visible = false
-        end
-    end)
-end
-
-function Windows:_BuildSearch()
-    self.SearchPalette = self:_CreatePalette("Search", "search", 4)
-
-    self.PaletteInput = Util.Create("TextBox", {
-        Name = "Input",
-        Size = UDim2.new(1, -76, 1, 0),
-        Position = UDim2.new(0, 36, 0, 0),
-        BackgroundTransparency = 1,
-        Text = "",
-        PlaceholderText = Locale.Translate("Search tabs and elements..."),
-        PlaceholderColor3 = Theme.Placeholder,
-        TextColor3 = Theme.Text,
-        TextSize = 13,
-        Font = Windows.Font,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ClearTextOnFocus = false,
-        ClipsDescendants = true,
-        TextWrapped = false,
-        MultiLine = false
-    }, self.SearchPalette.Header)
-end
-
-function Windows:_BindSearch()
-    local Palette = self.SearchPalette
-
-    table.insert(self.Connections, self.PaletteInput:GetPropertyChangedSignal("Text"):Connect(function()
-        local Text = self.PaletteInput.Text
-        local Clean = (string.gsub(Text, "%c", " "))
-        local Length = utf8.len(Clean) or #Clean
-
-        if Length > self.MaxQuery then
-            local Cut = utf8.offset(Clean, self.MaxQuery + 1)
-
-            if Cut then
-                Clean = string.sub(Clean, 1, Cut - 1)
-            else
-                Clean = string.sub(Clean, 1, self.MaxQuery)
-            end
-        end
-
-        if Clean ~= Text then
-            self.PaletteInput.Text = Clean
-            return
-        end
-
-        self.Query = Util.Fold(string.match(Clean, "^%s*(.-)%s*$") or "")
-        self.SearchChanged:Fire(self.Query)
-
-        if not self.SearchOpen then
-            return
-        end
-
-        self.SearchRenderId = self.SearchRenderId + 1
-        local Id = self.SearchRenderId
-
-        task.delay(0.06, function()
-            if self.SearchOpen and self.SearchRenderId == Id then
-                self:RenderSearch(self.Query)
-            end
-        end)
-    end))
-
-    table.insert(self.Connections, self.SearchButton.Activated:Connect(function()
-        self:OpenSearch()
-    end))
-
-    table.insert(self.Connections, Palette.Overlay.Activated:Connect(function()
-        self:CloseSearch()
-    end))
-
-    table.insert(self.Connections, Palette.Close.Activated:Connect(function()
-        self:CloseSearch()
-    end))
-
-    table.insert(self.Connections, self.PaletteInput.FocusLost:Connect(function(EnterPressed)
-        if not EnterPressed or not self.SearchOpen then
-            return
-        end
-
-        local Item = self.SearchItems[self.SearchSelected]
-
-        if Item then
-            self:_ActivateSearch(Item)
-        end
-    end))
-end
-
-function Windows:_BindSearchKeys()
-    table.insert(self.Connections, UserInputService.InputBegan:Connect(function(Input)
-        if Input.UserInputType ~= Enum.UserInputType.Keyboard then
-            return
-        end
-
-        if Input.KeyCode == Enum.KeyCode.Escape then
-            if self.SettingsOpen then
-                self:CloseSettings()
-            elseif self.SearchOpen then
-                self:CloseSearch()
-            end
-        elseif self.SearchOpen then
-            if Input.KeyCode == Enum.KeyCode.Down then
-                self:_MoveSearch(1)
-            elseif Input.KeyCode == Enum.KeyCode.Up then
-                self:_MoveSearch(-1)
-            end
-        end
-    end))
-end
-
-function Windows:_ClearSearch()
-    for _, Child in ipairs(self.SearchPalette.List:GetChildren()) do
-        if Child:IsA("GuiObject") then
-            Child:Destroy()
-        end
-    end
-
-    self.SearchItems = {}
-    self.SearchSelected = 0
-end
-
-function Windows:_SetSearchSelected(Index, Scroll)
-    local Previous = self.SearchItems[self.SearchSelected]
-
-    if Previous and Previous.Button.Parent then
-        Previous.Button.BackgroundTransparency = 1
-        Previous.Stroke.Transparency = 1
-    end
-
-    self.SearchSelected = Index
-
-    local Item = self.SearchItems[Index]
-
-    if not Item then
-        return
-    end
-
-    Item.Button.BackgroundTransparency = 0
-    Item.Stroke.Transparency = 0.55
-
-    if Scroll then
-        local List = self.SearchPalette.List
-        local Current = List.CanvasPosition.Y
-        local Top = Item.Button.AbsolutePosition.Y - List.AbsolutePosition.Y + Current
-        local Bottom = Top + Item.Button.AbsoluteSize.Y
-        local View = List.AbsoluteSize.Y
-
-        if Top < Current then
-            List.CanvasPosition = Vector2.new(0, math.max(Top - 28, 0))
-        elseif Bottom > Current + View then
-            List.CanvasPosition = Vector2.new(0, Bottom - View + 4)
-        end
-    end
-end
-
-function Windows:_MoveSearch(Step)
-    local Count = #self.SearchItems
-
-    if Count == 0 then
-        return
-    end
-
-    local Next = self.SearchSelected + Step
-
-    if Next > Count then
-        Next = 1
-    elseif Next < 1 then
-        Next = Count
-    end
-
-    self:_SetSearchSelected(Next, true)
-end
-
-function Windows:_FocusElement(Element)
-    local Container = Element.Container
-    local Scroll = Element.Tab.Scroll
-
-    if Container and Container.Parent and Scroll then
-        local Target = Container.AbsolutePosition.Y - Scroll.AbsolutePosition.Y + Scroll.CanvasPosition.Y - 34
-        local Limit = math.max(Scroll.AbsoluteCanvasSize.Y - Scroll.AbsoluteSize.Y, 0)
-
-        Util.Tween(Scroll, Config.TweenInfo, { CanvasPosition = Vector2.new(0, math.clamp(Target, 0, Limit)) })
-    end
-
-    if Element.Flash then
-        Element.Flash.Transparency = 0
-        Util.Tween(Element.Flash, Config.FlashInfo, { Transparency = 1 })
-    end
-
-    if type(Element.OnFocus) == "function" then
-        pcall(Element.OnFocus, Element)
-    end
-end
-
-function Windows:_ActivateSearch(Item)
-    self:CloseSearch()
-
-    if Item.Kind == "tab" then
-        self:SelectTab(Item.Tab)
-    else
-        self:SelectTab(Item.Element.Tab)
-
-        task.delay(0.05, function()
-            if not Item.Element.Destroyed then
-                self:_FocusElement(Item.Element)
-            end
-        end)
-    end
-end
-
-function Windows:_CreateSearchHeading(Order, Text)
-    local Label = Util.Create("TextLabel", {
-        Name = "Heading",
-        Size = UDim2.new(1, 0, 0, 24),
-        BackgroundTransparency = 1,
-        Text = Text,
-        TextColor3 = Theme.Dim,
-        TextSize = 10,
-        Font = Enum.Font.GothamBold,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        LayoutOrder = Order
-    }, self.SearchPalette.List)
-
-    Util.Padding(Label, 0, 0, 8, 8)
-end
-
-function Windows:_CreateSearchSeparator(Order)
-    Util.Create("Frame", {
-        Name = "Separator",
-        Size = UDim2.new(1, 0, 0, 1),
-        BackgroundColor3 = Theme.Divider,
-        BorderSizePixel = 0,
-        LayoutOrder = Order
-    }, self.SearchPalette.List)
-end
-
-function Windows:_CreateSearchRow(Order, Data)
-    local Button = Util.Create("TextButton", {
-        Name = "Item",
-        Size = UDim2.new(1, 0, 0, IsTouch and 38 or 34),
-        BackgroundColor3 = Theme.Accent,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        AutoButtonColor = false,
-        Text = "",
-        ClipsDescendants = true,
-        LayoutOrder = Order
-    }, self.SearchPalette.List)
-    Util.Corner(Button, 8)
-
-    Data.Stroke = Util.Create("UIStroke", {
-        Color = Theme.BorderHover,
-        Thickness = 1,
-        Transparency = 1,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    }, Button)
-
-    local Icon = Util.Icon(Button, Data.Icon, 16, Theme.Inactive)
-    Icon.AnchorPoint = Vector2.new(0, 0.5)
-    Icon.Position = UDim2.new(0, 8, 0.5, 0)
-
-    local Hint = Util.Create("Frame", {
-        Name = "Hint",
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -8, 0.5, 0),
-        Size = UDim2.new(0.4, 0, 0, 16),
-        BackgroundTransparency = 1,
-        ClipsDescendants = true
-    }, Button)
-    Util.List(Hint, 4, {
-        FillDirection = Enum.FillDirection.Horizontal,
-        HorizontalAlignment = Enum.HorizontalAlignment.Right,
-        VerticalAlignment = Enum.VerticalAlignment.Center
-    })
-
-    local Trail = Data.Trail
-
-    for Index, Part in ipairs(Trail) do
-        Util.Create("TextLabel", {
-            Name = "Part" .. Index,
-            AutomaticSize = Enum.AutomaticSize.X,
-            Size = UDim2.new(0, 0, 1, 0),
-            BackgroundTransparency = 1,
-            Text = tostring(Part),
-            TextColor3 = Theme.Dim,
-            TextSize = 11,
-            Font = Windows.Font,
-            LayoutOrder = Index * 2 - 1
-        }, Hint)
-
-        if Index < #Trail then
-            local Separator = Util.Icon(Hint, "chevron-right", 12, Theme.Dim)
-            Separator.Name = "Sep" .. Index
-            Separator.LayoutOrder = Index * 2
-        end
-    end
-
-    Util.Create("TextLabel", {
-        Name = "Text",
-        Size = UDim2.new(0.6, -44, 1, 0),
-        Position = UDim2.new(0, 32, 0, 0),
-        BackgroundTransparency = 1,
-        Text = Data.Name,
-        TextColor3 = Theme.Name,
-        TextSize = 13,
-        Font = Windows.Font,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, Button)
-
-    Data.Button = Button
-    table.insert(self.SearchItems, Data)
-
-    local Index = #self.SearchItems
-
-    Button.MouseEnter:Connect(function()
-        self:_SetSearchSelected(Index, false)
-    end)
-
-    Button.Activated:Connect(function()
-        self:_ActivateSearch(Data)
-    end)
-end
-
-local function Haystack(Item, Parts)
-    if Item.SearchVersion ~= Locale.Version then
-        Item.SearchVersion = Locale.Version
-
-        local Text = table.concat(Parts, " ")
-
-        if Locale.IsActive() then
-            for _, Part in ipairs(Parts) do
-                Text = Text .. " " .. Locale.Translate(Part)
-            end
-        end
-
-        Item.SearchText = Util.Fold(Text)
-    end
-
-    return Item.SearchText
-end
-
-function Windows:RenderSearch(Query)
-    self:_ClearSearch()
-
-    local Order = 0
-    local Groups = 0
-
-    for _, Section in ipairs(self.SideSections) do
-        local SectionName = Locale.Translate(Section.Name)
-
-        for _, Tab in ipairs(Section.Tabs) do
-            local TabName = Locale.Translate(Tab.Name)
-            local TabMatch = Query ~= "" and Util.Contains(Haystack(Tab, { Tab.Name, Section.Name }), Query)
-            local Rows = {}
-
-            for _, Element in ipairs(Tab.Elements) do
-                if Element.Built and not Element.Destroyed then
-                    local Parts = { Element.Name, Element.Type, Element.Group, Tab.Name, Element.Description }
-
-                    if Query == "" or TabMatch or Util.Contains(Haystack(Element, Parts), Query) then
-                        table.insert(Rows, {
-                            Kind = "element",
-                            Name = Locale.Translate(Element.Name),
-                            Icon = ElementIcons[string.lower(Element.Type)] or "box",
-                            Trail = { Locale.Translate(Element.Group) },
-                            Element = Element
-                        })
-                    end
-                end
-            end
-
-            if Query == "" or TabMatch or #Rows > 0 then
-                table.insert(Rows, 1, { Kind = "tab", Name = TabName, Icon = Tab.IconName, Trail = { SectionName }, Tab = Tab })
-            end
-
-            if #Rows > 0 then
-                Groups = Groups + 1
-
-                if Groups > 1 then
-                    Order = Order + 1
-                    self:_CreateSearchSeparator(Order)
-                end
-
-                Order = Order + 1
-                self:_CreateSearchHeading(Order, TabName)
-
-                for _, Row in ipairs(Rows) do
-                    Order = Order + 1
-                    self:_CreateSearchRow(Order, Row)
-                end
-            end
-        end
-    end
-
-    if Groups == 0 then
-        Util.Create("TextLabel", {
-            Name = "Empty",
-            Size = UDim2.new(1, 0, 0, 48),
-            BackgroundTransparency = 1,
-            Text = Locale.Translate("No results found."),
-            TextColor3 = Theme.Dim,
-            TextSize = 13,
-            Font = Windows.Font
-        }, self.SearchPalette.List)
-    else
-        self:_SetSearchSelected(1, false)
-    end
-
-    self.SearchPalette.List.CanvasPosition = Vector2.new(0, 0)
-    self:_ResizePalette(self.SearchPalette)
-end
-
-function Windows:RefreshSearch()
-    if self.SearchOpen then
-        self:RenderSearch(self.Query)
-    end
-end
-
-function Windows:OpenSearch()
-    if self.SearchOpen or not self.Visible then
-        return
-    end
-
-    self:CloseSettings()
-
-    self.SearchOpen = true
-    self.PaletteInput.Text = ""
-    self:RenderSearch("")
-    self:_ShowPalette(self.SearchPalette)
-
-    task.defer(function()
-        if self.SearchOpen then
-            self.PaletteInput:CaptureFocus()
-        end
-    end)
-end
-
-function Windows:CloseSearch()
-    if not self.SearchOpen then
-        return
-    end
-
-    self.SearchOpen = false
-    self.SearchRenderId = self.SearchRenderId + 1
-
-    self.PaletteInput:ReleaseFocus()
-    self:_HidePalette(self.SearchPalette)
-end
-
-function Windows:ClearSearch()
-    self.PaletteInput.Text = ""
-end
-
-function Windows:_BuildSettings()
-    self.SettingsPalette = self:_CreatePalette("Settings", "settings", 8)
-    self.SettingsPalette.Layout.Padding = UDim.new(0, 8)
-
-    self.SettingsTab = {
-        Name = "Settings",
-        Window = self,
-        Sections = {},
-        Elements = {},
-        Scroll = self.SettingsPalette.List,
-        Page = self.SettingsPalette.Frame
-    }
-
-    Util.Create("TextLabel", {
-        Name = "Title",
-        Position = UDim2.new(0, 36, 0, 0),
-        Size = UDim2.new(1, -76, 1, 0),
-        BackgroundTransparency = 1,
-        Text = "Settings",
-        TextColor3 = Theme.Text,
-        TextSize = 13,
-        Font = Windows.Font,
-        TextXAlignment = Enum.TextXAlignment.Left
-    }, self.SettingsPalette.Header)
-
-    Locale.Bind(self.SettingsPalette.Header.Title, "Text")
-end
-
-function Windows:_BindSettings()
-    local Palette = self.SettingsPalette
-
-    table.insert(self.Connections, self.SettingsButton.Activated:Connect(function()
-        if self.SettingsOpen then
-            self:CloseSettings()
-        else
-            self:OpenSettings()
-        end
-    end))
-
-    table.insert(self.Connections, self.SettingsButton.MouseEnter:Connect(function()
-        Util.Tween(self.SettingsButton, Config.TweenInfo, { ImageColor3 = Theme.Name })
-    end))
-
-    table.insert(self.Connections, self.SettingsButton.MouseLeave:Connect(function()
-        Util.Tween(self.SettingsButton, Config.TweenInfo, { ImageColor3 = Theme.Inactive })
-    end))
-
-    table.insert(self.Connections, Palette.Overlay.Activated:Connect(function()
-        self:CloseSettings()
-    end))
-
-    table.insert(self.Connections, Palette.Close.Activated:Connect(function()
-        self:CloseSettings()
-    end))
-end
-
-function Windows:OpenSettings()
-    if self.SettingsOpen or not self.Visible then
-        return
-    end
-
-    self:CloseSearch()
-
-    self.SettingsOpen = true
-    self.SettingsPalette.List.CanvasPosition = Vector2.new(0, 0)
-    self:_ResizePalette(self.SettingsPalette)
-    self:_ShowPalette(self.SettingsPalette)
-end
-
-function Windows:CloseSettings()
-    if not self.SettingsOpen then
-        return
-    end
-
-    self.SettingsOpen = false
-    self:_HidePalette(self.SettingsPalette)
-end
-
-function Windows:_CreateRegistered(Section, Name, Options)
-    local Window = self
-    local Registry = self.Elements
-
-    Options = type(Options) == "table" and Options or {}
-    Name = tostring(Name)
-
-    local Key = Util.ResolveKey(Name)
-    local Core = nil
-    local Savable = not Section.NoSave and self.Saves ~= nil
-
-    if Savable then
-        local Original = Options.callback
-        local Copy = {}
-
-        for OptionKey, OptionValue in pairs(Options) do
-            Copy[OptionKey] = OptionValue
-        end
-
-        Copy.callback = function(...)
-            if type(Original) == "function" then
-                local Success, Failure = pcall(Original, ...)
-
-                if not Success then
-                    Report("Callback", Name .. ": " .. tostring(Failure))
-                end
-            end
-
-            if Core and Core.Flag and Window.Saves then
-                Window.Saves:Changed(Core.Flag)
-            end
-        end
-
-        Options = Copy
-    end
-
-    local Owner = Util.Owners[coroutine.running()]
-    local ElementName = tostring(Options.title or Options.Title or Options.name or Options.Name or Options.Text or Options.Label or Name)
-    local DedupeKey = string.gsub(ElementName, "%d+%s*[dhms]%f[%A]", "#")
-    local Order = nil
-
-    for Index = #Section.Tab.Elements, 1, -1 do
-        local Existing = Section.Tab.Elements[Index]
-
-        if Existing and not Existing.Destroyed and Existing.Section == Section and Existing.Type == Name and Existing.Key == DedupeKey then
-            Order = Existing.Container.LayoutOrder
-            Section.Used[Existing.Name] = math.max((Section.Used[Existing.Name] or 1) - 1, 0)
-            Existing:Destroy()
-        end
-    end
-
-    Section.Count = Section.Count + 1
-
-    local Container = Util.Create("Frame", {
-        Name = Name,
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        LayoutOrder = Section.Count,
-        Visible = false
-    }, Section.Holder or Section.Frame)
-    Container:SetAttribute("NoTheme", true)
-
-    if Order then
-        Container.LayoutOrder = Order
-    end
-
-    local Constraint = Util.Create("UISizeConstraint", { MinSize = Vector2.new(0, 38) }, Container)
-
-    local Border = Util.Create("UIStroke", { Name = "Border", Color = Theme.Border, Thickness = 1, Enabled = false }, Container)
-    local Flash = Util.Create("UIStroke", { Name = "Flash", Color = Theme.Active, Thickness = 1.5, Transparency = 1 }, Container)
-    local Inset = Util.Create("UIPadding", { Name = "Inset" }, Container)
-
-    local Deco = Util.Create("Frame", {
-        Name = "Hover",
-        BackgroundColor3 = Theme.Active,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Size = UDim2.fromScale(1, 1),
-        Visible = false
-    }, Container)
-    Util.Corner(Deco, 8)
-
-    if not IsTouch then
-        Container.MouseEnter:Connect(function()
-            Util.Tween(Deco, Config.TweenInfo, { BackgroundTransparency = 0.94 })
-        end)
-
-        Container.MouseLeave:Connect(function()
-            Util.Tween(Deco, Config.TweenInfo, { BackgroundTransparency = 1 })
-        end)
-    end
-
-    Core = {
-        Type = Name,
-        Name = tostring(Options.title or Options.Title or Options.name or Options.Name or Options.Text or Options.Label or Name),
-        Key = DedupeKey,
-        Group = Section.Name,
-        Description = tostring(Options.description or Options.Description or ""),
-        Tab = Section.Tab,
-        Section = Section,
-        Container = Container,
-        Constraint = Constraint,
-        Border = Border,
-        Flash = Flash,
-        Inset = Inset,
-        Deco = Deco,
-        Calls = {},
-        Built = false,
-        Building = false,
-        Destroyed = false,
-        Instance = nil,
-        Owner = Owner,
-        Registry = Registry,
-        Flag = nil
-    }
-
-    local function ApplyFrame(Frameless)
-        local Pad = Frameless and 3 or 5
-        local Side = Frameless and 8 or 12
-
-        Container.BackgroundTransparency = 1
-        Constraint.MinSize = Vector2.new(0, Frameless and 0 or 38)
-        Border.Enabled = false
-        Inset.PaddingTop = UDim.new(0, Pad)
-        Inset.PaddingBottom = UDim.new(0, Pad)
-        Inset.PaddingLeft = UDim.new(0, Side)
-        Inset.PaddingRight = UDim.new(0, Side)
-        Deco.Position = UDim2.fromOffset(-Side, -Pad)
-        Deco.Size = UDim2.new(1, Side * 2, 1, Pad * 2)
-        Deco.Visible = not Frameless
-    end
-
-    function Core:Build(Entry, BuildOptions, Attempt)
-        if self.Destroyed or self.Built or self.Building then
-            return
-        end
-
-        self.Building = true
-        Attempt = Attempt or 1
-        ApplyFrame(Entry.Frameless)
-
-        local Scope = {
-            frame = Container,
-            Panel = Registry.Panel,
-            Tab = Section.Tab,
-            Section = Section,
-            Element = self,
-            Elements = Registry,
-            CreateIcon = Util.Icon
-        }
-
-        local Existing = {}
-
-        for _, Child in ipairs(Container:GetChildren()) do
-            Existing[Child] = true
-        end
-
-        local Success, Result = pcall(Entry.Builder, Scope, BuildOptions or Options)
-        self.Building = false
-
-        if self.Destroyed then
-            return
-        end
-
-        if not Success then
-            for _, Child in ipairs(Container:GetChildren()) do
-                if not Existing[Child] then
-                    Child:Destroy()
-                end
-            end
-
-            if Attempt == 1 or Attempt == Config.BuildRetries then
-                Report("Element failed", Name .. " (try " .. Attempt .. "): " .. tostring(Result))
-            end
-
-            if Attempt < Config.BuildRetries + Config.BuildLateRetries then
-                local Delay = Attempt < Config.BuildRetries and 0.5 * Attempt or Config.BuildLateDelay
-
-                task.delay(Delay, function()
-                    if not self.Destroyed and not self.Built then
-                        self:Build(Entry, BuildOptions, Attempt + 1)
-                        Registry:_Changed()
-                    end
-                end)
-
-                return
-            end
-
-            Report("Element failed", Name .. " could not be built: " .. tostring(Result))
-            return
-        end
-
-        local Fresh = {}
-
-        for _, Child in ipairs(Container:GetChildren()) do
-            if not Existing[Child] then
-                table.insert(Fresh, Child)
-            end
-        end
-
-        Window:_ThemeObjects(Fresh)
-        Locale.Attach(Container)
-
-        Container.DescendantAdded:Connect(function(Object)
-            Window:_ThemeObjects({ Object })
-        end)
-
-        Container.Visible = true
-        self.Built = true
-        self.Instance = type(Result) == "table" and Result or {}
-
-        local Calls = self.Calls
-        self.Calls = {}
-
-        for _, Call in ipairs(Calls) do
-            local Method = self.Instance[Call.Name]
-
-            if type(Method) == "function" then
-                pcall(Method, self.Instance, table.unpack(Call.Args, 1, Call.Count))
-            end
-        end
-
-        local Api = self.Instance
-        local GetName = type(Api.Get) == "function" and "Get" or (type(Api.GetValue) == "function" and "GetValue" or nil)
-        local SetName = type(Api.Set) == "function" and "Set" or (type(Api.SetValue) == "function" and "SetValue" or nil)
-
-        if Savable and Window.Saves and GetName and SetName then
-            local Used = Section.Used
-            Used[self.Name] = (Used[self.Name] or 0) + 1
-
-            local Flag = Section.Tab.Name .. "/" .. Section.Name .. "/" .. self.Name
-
-            if Used[self.Name] > 1 then
-                Flag = Flag .. " #" .. Used[self.Name]
-            end
-
-            self.Flag = Flag
-
-            Window.Saves:Register(Flag, function()
-                return Api[GetName](Api)
-            end, function(Value, Silent)
-                return Api[SetName](Api, Value, Silent)
-            end)
-        end
-
-        Registry:_Changed()
-    end
-
-    function Core:Destroy()
-        if self.Destroyed then
-            return
-        end
-
-        self.Destroyed = true
-
-        if self.Flag and Window.Saves then
-            Window.Saves:Unregister(self.Flag)
-        end
-
-        local Api = self.Instance
-
-        if type(Api) == "table" and type(Api.Destroy) == "function" then
-            pcall(Api.Destroy, Api)
-        end
-
-        local Index = table.find(Section.Tab.Elements, self)
-
-        if Index then
-            table.remove(Section.Tab.Elements, Index)
-        end
-
-        Container:Destroy()
-        Registry:_Changed()
-    end
-
-    table.insert(Section.Tab.Elements, Core)
-
-    local Handle = setmetatable({ Element = Core }, {
-        __index = function(_, Method)
-            if Method == "Destroy" then
-                return function()
-                    Core:Destroy()
-                end
-            end
-
-            if Core.Destroyed then
-                return function() end
-            end
-
-            if Core.Built then
-                local Value = Core.Instance[Method]
-
-                if type(Value) == "function" then
-                    return function(_, ...)
-                        return Value(Core.Instance, ...)
-                    end
-                end
-
-                return Value
-            end
-
-            return function(_, ...)
-                Core.Calls[#Core.Calls + 1] = { Name = Method, Args = { ... }, Count = select("#", ...) }
-            end
-        end
-    })
-
-    local Entry = Registry.Registry[Key]
-
-    if Entry then
-        Core:Build(Entry, Options)
-    else
-        ApplyFrame(Key == "button")
-        Registry:Enqueue(Key, Core, Options)
-    end
-
-    return Handle
-end
-
-function Windows:_ReplaceElement(Field, Section, Name, Options)
-    local Old = self[Field]
-    local Order = nil
-
-    if Old then
-        local Core = rawget(Old, "Element")
-
-        if Core and Core.Container then
-            Order = Core.Container.LayoutOrder
-        end
-
-        Old.Destroy()
-    end
-
-    local New = Section:CreateElement(Name, Options)
-    local Core = rawget(New, "Element")
-
-    if Order and Core and Core.Container then
-        Core.Container.LayoutOrder = Order
-    end
-
-    self[Field] = New
-    return New
-end
-
-function Windows:CreateSettingsSection(Name)
-    local Section = {
-        Name = tostring(Name or "Geral"),
-        Panel = self,
-        Tab = self.SettingsTab,
-        Elements = {},
-        Used = {},
-        Count = 0
-    }
-
-    table.insert(self.SettingsSections, Section)
-
-    Section.Frame = Util.Create("Frame", {
-        Name = "Section",
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        LayoutOrder = #self.SettingsSections
-    }, self.SettingsPalette.List)
-    Util.List(Section.Frame, 4)
-    Section.Holder = Util.Card(Section.Frame, 1)
-
-    local Heading = Util.Create("TextLabel", {
-        Name = "Heading",
-        Size = UDim2.new(1, 0, 0, 18),
-        BackgroundTransparency = 1,
-        Text = Section.Name,
-        TextColor3 = Theme.Dim,
-        TextSize = 10,
-        Font = Enum.Font.GothamBold,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        LayoutOrder = 0
-    }, Section.Frame)
-    Util.Padding(Heading, 0, 0, 4, 4)
-    Locale.Bind(Heading, "Text", Locale.Upper)
-
-    Section.TitleLabel = Heading
-    Section.NoSave = true
-    self:_AttachSectionApi(Section)
-
-    return Section
-end
-
-function Windows:_ThemeObjects(Roots)
-    local Map = {}
-    local Changed = false
-
-    for _, Key in ipairs(ThemeKeys) do
-        local From = Pack(DefaultTheme[Key])
-
-        if From ~= Pack(Theme[Key]) then
-            Map[From] = Theme[Key]
-            Changed = true
-        end
-    end
-
-    if not Changed then
-        return
-    end
-
-    for _, Root in ipairs(Roots) do
-        RemapObject(Root, Map)
-
-        for _, Object in ipairs(Root:GetDescendants()) do
-            RemapObject(Object, Map)
-        end
-    end
-end
-
-function Windows:ApplyTheme(Colors)
-    if not self.Gui then
-        return
-    end
-
-    local New = BuildPalette(Colors or DefaultTheme)
-    local Map = {}
-    local Changed = false
-
-    for _, Key in ipairs(ThemeKeys) do
-        local Code = Pack(Theme[Key])
-
-        if Code ~= Pack(New[Key]) then
-            Map[Code] = New[Key]
-            Changed = true
-        end
-    end
-
-    if Changed then
-        for _, Object in ipairs(self.Gui:GetDescendants()) do
-            RemapObject(Object, Map)
-        end
-    end
-
-    for Key, Color in pairs(New) do
-        Theme[Key] = Color
-    end
-end
-
-function Windows:_SaveTheme(Name)
-    if not self.Saves then
-        return
-    end
-
-    self.Saves:SetSetting("Theme", Name or "Default")
-
-    if Name then
-        local Hex = {}
-
-        for _, Key in ipairs(ThemeKeys) do
-            Hex[Key] = Theme[Key]:ToHex()
-        end
-
-        self.Saves:SetSetting("ThemeColors", Hex)
-    else
-        self.Saves:SetSetting("ThemeColors", nil)
-    end
-end
-
-function Windows:SetTheme(Name, Quiet)
-    Name = tostring(Name or "Default")
-
-    self.ThemeToken = self.ThemeToken + 1
-
-    local Token = self.ThemeToken
-
-    if string.lower(Name) == "default" then
-        self.ThemeName = "Default"
-        self:ApplyTheme(DefaultTheme)
-        self:_SaveTheme(nil)
-        return true
-    end
-
-    local Colors, Failure = Themes.Load(Name)
-
-    if self.ThemeToken ~= Token or not self.Gui then
-        return false
-    end
-
-    if not Colors then
-        if not Quiet then
-            Report("Theme failed", Name .. ": " .. tostring(Failure))
-        end
-
-        return false
-    end
-
-    self.ThemeName = Name
-    self:ApplyTheme(Colors)
-    self:_SaveTheme(Name)
-    return true
-end
-
-function Windows:_ThemeDropdown()
-    self:_ReplaceElement("ThemeDropdown", self.ThemeSection, "Dropdown", {
-        title = "Theme",
-        description = "Panel colors",
-        values = self.ThemeValues,
-        default = self.ThemeName,
-        multi = false,
-        disabled = false,
-        callback = function(Value)
-            if type(Value) ~= "string" or Value == self.ThemeName then
-                return
-            end
-
-            task.spawn(function()
-                if not self:SetTheme(Value) and self.Gui then
-                    self:_ThemeDropdown()
-                end
-            end)
-        end
-    })
-end
-
-function Windows:_BuildThemeSettings()
-    self.ThemeSection = self:CreateSettingsSection("Themes")
-    self.ThemeValues = { "Default" }
-
-    if self.ThemeName ~= "Default" then
-        table.insert(self.ThemeValues, self.ThemeName)
-    end
-
-    self:_ThemeDropdown()
-
-    task.spawn(function()
-        local Names = Themes.Names()
-
-        if not self.Gui then
-            return
-        end
-
-        local List = { "Default" }
-
-        for _, Name in ipairs(Names) do
-            table.insert(List, Name)
-        end
-
-        if self.ThemeName ~= "Default" and not table.find(List, self.ThemeName) then
-            table.insert(List, self.ThemeName)
-        end
-
-        self.ThemeValues = List
-        self:_ThemeDropdown()
-
-        if self.ThemeName ~= "Default" then
-            self:SetTheme(self.ThemeName, true)
-        end
-
-        Themes.Prefetch(Names, function()
-            return self.Gui ~= nil
-        end)
-    end)
-end
-
-function Windows:_BuildSaveSettings()
-    self.SaveSection = self:CreateSettingsSection("Saves")
-
-    local Enabled = self.Saves ~= nil and self.Saves.AutoEnabled
-
-    self.SaveSection:CreateToggle({
-        title = "Auto Save",
-        description = "Saves every element and restores it when the panel restarts",
-        default = Enabled,
-        value = Enabled,
-        callback = function(Value)
-            if self.Saves then
-                self.Saves:SetAutoSave(Value and true or false)
-            end
-        end
-    })
-end
-
-function Windows:_BindAutoSave()
-    task.spawn(function()
-        while self.Gui and self.Saves do
-            task.wait(Config.AutoSaveInterval)
-
-            local Saves = self.Saves
-
-            if Saves and Saves.AutoEnabled then
-                Saves:Write()
-            end
-        end
-    end)
-end
-
-function Windows:_AttachSectionApi(Section)
-    local Window = self
-
-    function Section:CreateElement(ElementName, Options)
-        local Handle = Window:_CreateRegistered(Section, ElementName, Options)
-        Window:RefreshSearch()
-        Window:_QueueFit()
-        return Handle
-    end
-
-    Section.AddElement = Section.CreateElement
-
-    function Section:SetTitle(Text)
-        if Section.TitleLabel then
-            Section.TitleLabel.Text = tostring(Text)
-        end
-    end
-
-    setmetatable(Section, {
-        __index = function(_, Key)
-            if type(Key) ~= "string" then
-                return nil
-            end
-
-            local ElementName = string.match(Key, "^Create(%u%w*)$") or string.match(Key, "^Add(%u%w*)$")
-
-            if not ElementName then
-                return nil
-            end
-
-            return function(First, Options)
-                if rawequal(First, Section) then
-                    return Section:CreateElement(ElementName, Options)
-                end
-
-                return Section:CreateElement(ElementName, First)
-            end
-        end
-    })
-end
-
-function Windows:_CreateTabSection(Tab, Name)
-    local Section = {
-        Name = Name,
-        Panel = self,
-        Tab = Tab,
-        Elements = {},
-        Used = {},
-        Count = 0
-    }
-
-    Section.Frame = Util.Create("Frame", {
-        Name = Name,
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
-        LayoutOrder = #Tab.Sections + 1
-    }, Tab.Left)
-    Util.List(Section.Frame, 6)
-
-    local Header = Util.Create("Frame", {
-        Name = "Header",
-        Size = UDim2.new(1, 0, 0, 16),
-        BackgroundTransparency = 1,
-        LayoutOrder = 0
-    }, Section.Frame)
-    Util.Padding(Header, 0, 0, 2, 0)
-    Util.List(Header, 6, {
-        FillDirection = Enum.FillDirection.Horizontal,
-        VerticalAlignment = Enum.VerticalAlignment.Center
-    })
-
-    Section.TitleLabel = Util.Create("TextLabel", {
-        Name = "Title",
-        AutomaticSize = Enum.AutomaticSize.X,
-        Size = UDim2.new(0, 0, 1, 0),
-        BackgroundTransparency = 1,
-        Text = Name,
-        TextColor3 = Theme.Name,
-        TextSize = 12,
-        Font = Enum.Font.SourceSansBold,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        LayoutOrder = 1
-    }, Header)
-    Locale.Bind(Section.TitleLabel, "Text", Locale.Upper)
-
-    Section.Holder = Util.Card(Section.Frame, 1)
-
-    self:_AttachSectionApi(Section)
-    return Section
-end
-
-function Windows:_SetBreadcrumb(Items)
-    if type(Items) ~= "table" then
-        return
-    end
-
-    self.Crumbs = Items
-
-    for _, Child in ipairs(self.Breadcrumb:GetChildren()) do
-        if Child:IsA("GuiObject") then
-            Child:Destroy()
-        end
-    end
-
-    local Total = #Items
-
-    for Index, Text in ipairs(Items) do
-        local IsLast = Index == Total
-
-        Util.Create("TextLabel", {
-            Name = "Item" .. Index,
-            AutomaticSize = Enum.AutomaticSize.X,
-            Size = UDim2.new(0, 0, 0, 20),
-            BackgroundTransparency = 1,
-            Text = Locale.Translate(tostring(Text)),
-            TextSize = 14,
-            Font = IsLast and Enum.Font.SourceSansBold or Enum.Font.SourceSans,
-            TextColor3 = IsLast and Theme.Name or Theme.Inactive,
-            LayoutOrder = Index * 2 - 1
-        }, self.Breadcrumb)
-
-        if not IsLast then
-            local Separator = Util.Icon(self.Breadcrumb, "chevron-right", 14, Theme.Dim)
-            Separator.Name = "Sep" .. Index
-            Separator.LayoutOrder = Index * 2
-        end
-    end
-end
-
-function Windows:_CreateSideSection(Name)
-    self.SectionOrder = self.SectionOrder + 1
-
-    local Section = { Name = Name, Tabs = {}, Open = true, Token = 0, Window = self }
-
-    Section.Frame = Util.Create("Frame", {
-        Name = Name,
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
-        LayoutOrder = self.SectionOrder
-    }, self.TabList)
-    Util.List(Section.Frame, 2)
-
-    local LabelButton = Util.Create("TextButton", {
-        Name = "Label",
-        Size = UDim2.new(1, 0, 0, 24),
-        BackgroundTransparency = 1,
-        AutoButtonColor = false,
-        Text = Name,
-        TextColor3 = Theme.TabInactive,
-        TextSize = 12,
-        Font = Enum.Font.SourceSansBold,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        LayoutOrder = 0
-    }, Section.Frame)
-    Util.Padding(LabelButton, 0, 0, 10, 26)
-    Locale.Bind(LabelButton, "Text", Locale.Upper)
-
-    Section.Chevron = Util.Icon(LabelButton, "chevron-down", 14, Theme.TabInactive)
-    Section.Chevron.AnchorPoint = Vector2.new(1, 0.5)
-    Section.Chevron.Position = UDim2.new(1, 18, 0.5, 0)
-
-    Section.Menu = Util.Create("Frame", {
-        Name = "Menu",
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
-        LayoutOrder = 1,
-        ClipsDescendants = true
-    }, Section.Frame)
-    Util.Padding(Section.Menu, 2, 2, 2, 2)
-    Util.List(Section.Menu, 2)
-
-    function Section:FullHeight()
-        local Count = #self.Tabs
-
-        if Count == 0 then
-            return 0
-        end
-
-        return Count * (Config.TabHeight + 2) - 2 + 4
-    end
-
-    function Section:Animate()
-        local Menu = self.Menu
-        local Full = math.max(Menu.AbsoluteSize.Y, self:FullHeight())
-
-        self.Token = self.Token + 1
-
-        local Token = self.Token
-
-        Menu.AutomaticSize = Enum.AutomaticSize.None
-
-        if self.Open then
-            Menu.Visible = true
-
-            local Tween = Util.Tween(Menu, Config.TweenInfo, { Size = UDim2.new(1, 0, 0, self:FullHeight()) })
-
-            Tween.Completed:Connect(function()
-                if self.Token == Token and self.Open then
-                    Menu.AutomaticSize = Enum.AutomaticSize.Y
-                    Menu.Size = UDim2.new(1, 0, 0, 0)
-                end
-            end)
-        else
-            Menu.Size = UDim2.new(1, 0, 0, Full)
-
-            local Tween = Util.Tween(Menu, Config.TweenInfo, { Size = UDim2.new(1, 0, 0, 0) })
-
-            Tween.Completed:Connect(function()
-                if self.Token == Token and not self.Open then
-                    Menu.Visible = false
-                end
-            end)
-        end
-    end
-
-    function Section:SetOpen(State)
-        self.Open = State and true or false
-        Util.Tween(self.Chevron, Config.TweenInfo, { Rotation = self.Open and 0 or -90 })
-        self:Animate()
-    end
-
-    LabelButton.Activated:Connect(function()
-        Section:SetOpen(not Section.Open)
-    end)
-
-    LabelButton.MouseEnter:Connect(function()
-        if not IsTouch then
-            Util.Tween(LabelButton, Config.TabTween, { TextColor3 = Theme.TabHover })
-            Util.Tween(Section.Chevron, Config.TabTween, { ImageColor3 = Theme.TabHover })
-        end
-    end)
-
-    LabelButton.MouseLeave:Connect(function()
-        Util.Tween(LabelButton, Config.TabTween, { TextColor3 = Theme.TabInactive })
-        Util.Tween(Section.Chevron, Config.TabTween, { ImageColor3 = Theme.TabInactive })
-    end)
-
-    return Section
-end
-
-function Windows:_CreateTabUI(Section, Tab)
-    local Window = self
-
-    local Button = Util.Create("TextButton", {
-        Name = Tab.Name,
-        Size = UDim2.new(1, 0, 0, Config.TabHeight),
-        BackgroundColor3 = Theme.Accent,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        AutoButtonColor = false,
-        Text = "",
-        LayoutOrder = #Section.Tabs + 1
-    }, Section.Menu)
-    Util.Corner(Button, 6)
-
-    local Scale = Util.Create("UIScale", { Scale = 1 }, Button)
-
-    local Stroke = Util.Create("UIStroke", {
-        Color = Theme.BorderHover,
-        Thickness = 1,
-        Transparency = 1,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    }, Button)
-
-    local Icon = Util.Icon(Button, Tab.IconName, 16, Theme.TabInactive)
-    Icon.AnchorPoint = Vector2.new(0.5, 0.5)
-    Icon.Position = UDim2.new(0, 18, 0.5, 0)
-
-    local IconScale = Util.Create("UIScale", { Scale = 1 }, Icon)
-
-    local Label = Util.Create("TextLabel", {
-        Name = "Text",
-        Position = UDim2.new(0, 36, 0, 0),
-        Size = UDim2.new(1, -46, 1, 0),
-        BackgroundTransparency = 1,
-        Text = Tab.Name,
-        TextColor3 = Theme.TabInactive,
-        TextSize = 14,
-        Font = Enum.Font.SourceSans,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, Button)
-    Locale.Bind(Label, "Text")
-
-    local Page = Util.Create("Frame", {
-        Name = Tab.Name,
-        Size = UDim2.new(1, 0, 1, 0),
-        BackgroundTransparency = 1,
-        Visible = false
-    }, self.PageHolder)
-
-    local Scroll = Util.Create("ScrollingFrame", {
-        Name = "Scroll",
-        Size = UDim2.new(1, 0, 1, 0),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ScrollBarThickness = 0,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        ScrollingDirection = Enum.ScrollingDirection.Y
-    }, Page)
-    Util.Padding(Scroll, 4, 12, 12, 12)
-    Util.List(Scroll, 14)
-
-    local Columns = Util.Create("Frame", {
-        Name = "Columns",
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        LayoutOrder = 1
-    }, Scroll)
-    Util.List(Columns, Config.ColumnGap, {
-        FillDirection = Enum.FillDirection.Horizontal,
-        VerticalAlignment = Enum.VerticalAlignment.Top
-    })
-
-    local function CreateColumn(ColumnName, Order)
-        local Column = Util.Create("Frame", {
-            Name = ColumnName,
-            Size = UDim2.new(0.5, -Config.ColumnGap / 2, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            LayoutOrder = Order
-        }, Columns)
-        Util.List(Column, 14)
-        return Column
-    end
-
-    local Left = CreateColumn("Left", 1)
-    local Right = CreateColumn("Right", 2)
-
-    Util.ScrollArea(Scroll)
-
-    Tab.Button = Button
-    Tab.Stroke = Stroke
-    Tab.Icon = Icon
-    Tab.Label = Label
-    Tab.Scale = Scale
-    Tab.IconScale = IconScale
-    Tab.Page = Page
-    Tab.Scroll = Scroll
-    Tab.Columns = Columns
-    Tab.Left = Left
-    Tab.Right = Right
-
-    function Tab:Style()
-        local Active = Window.ActiveTab == self
-        local Color = Active and Theme.TabActive or Theme.TabInactive
-
-        self.Label.Font = Active and Enum.Font.SourceSansSemibold or Enum.Font.SourceSans
-
-        Util.Tween(self.Button, Config.TabTween, { BackgroundTransparency = Active and Config.TabFillTransparency or 1 })
-        Util.Tween(self.Label, Config.TabTween, { TextColor3 = Color })
-        Util.Tween(self.Icon, Config.TabTween, { ImageColor3 = Color })
-        Util.Tween(self.Stroke, Config.TabTween, { Transparency = Active and 0.55 or 1 })
-    end
-
-    function Tab:SetIcon(Name)
-        self.IconName = Name or self.IconName
-
-        local Image = GetIcon(self.IconName)
-
-        if Image ~= "" then
-            self.Icon.Image = Image
-        end
-    end
-
-    function Tab:Pop()
-        self.IconScale.Scale = 0.65
-        Util.Tween(self.IconScale, Config.TabPop, { Scale = 1 })
-        self.Button.BackgroundTransparency = 0.05
-    end
-
-    function Tab:Select()
-        self:Pop()
-        Window:SelectTab(self)
-        self:Style()
-    end
-
-    function Tab:Arrange()
-        local Compact = self.Layout == "Compact" or #self.Sections <= 1
-
-        if not Compact then
-            local Width = self.Scroll.AbsoluteSize.X
-
-            if Width > 0 and (Width - 24 - Config.ColumnGap) / 2 < Config.ColumnMinWidth then
-                Compact = true
-            end
-        end
-
-        self.Right.Visible = not Compact
-        self.Left.Size = Compact and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -Config.ColumnGap / 2, 0, 0)
-
-        for Index, Item in ipairs(self.Sections) do
-            local Target = (Compact or Index % 2 == 1) and self.Left or self.Right
-
-            Item.Frame.LayoutOrder = Index
-
-            if Item.Frame.Parent ~= Target then
-                Item.Frame.Parent = Target
-            end
-        end
-    end
-
-    function Tab:SetLayout(Value)
-        self.Layout = ResolveLayout(Value)
-        self:Arrange()
-    end
-
-    function Tab:CreateSection(SectionName)
-        SectionName = tostring(SectionName or "Section")
-
-        for _, Existing in ipairs(self.Sections) do
-            if Existing.Name == SectionName then
-                return Existing
-            end
-        end
-
-        local NewSection = Window:_CreateTabSection(self, SectionName)
-        table.insert(self.Sections, NewSection)
-        self:Arrange()
-        return NewSection
-    end
-
-    Tab.AddSection = Tab.CreateSection
-
-    Scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-        Tab:Arrange()
-    end)
-
-    Columns:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-        if Window.ActiveTab == Tab then
-            Window:_QueueFit()
-        end
-    end)
-
-    local Pressed = false
-
-    local function Release()
-        if not Pressed then
-            return
-        end
-
-        Pressed = false
-        Util.Tween(Scale, Config.TabRelease, { Scale = 1 })
-    end
-
-    Button.InputBegan:Connect(function(Input)
-        if Util.IsPress(Input) then
-            Pressed = true
-            Util.Tween(Scale, Config.TabPress, { Scale = 0.94 })
-        end
-    end)
-
-    Button.InputEnded:Connect(function(Input)
-        if Util.IsPress(Input) then
-            Release()
-        end
-    end)
-
-    table.insert(self.Connections, UserInputService.InputEnded:Connect(function(Input)
-        if Util.IsPress(Input) then
-            Release()
-        end
-    end))
-
-    Button.Activated:Connect(function()
-        Tab:Select()
-    end)
-
-    Button.MouseEnter:Connect(function()
-        if IsTouch or Window.ActiveTab == Tab then
-            return
-        end
-
-        Util.Tween(Button, Config.TabTween, { BackgroundTransparency = Config.TabHoverTransparency })
-        Util.Tween(Label, Config.TabTween, { TextColor3 = Theme.TabHover })
-        Util.Tween(Icon, Config.TabTween, { ImageColor3 = Theme.TabHover })
-    end)
-
-    Button.MouseLeave:Connect(function()
-        Release()
-        Tab:Style()
-    end)
-end
-
-function Windows:AddTab(SectionName, TabName, IconName, OnSelect, Layout)
-    local Window = self
-
-    SectionName = tostring(SectionName or "Main")
-    TabName = tostring(TabName)
-
-    local Section = self.SideSectionsByName[SectionName]
-
-    if not Section then
-        Section = self:_CreateSideSection(SectionName)
-        table.insert(self.SideSections, Section)
-        self.SideSectionsByName[SectionName] = Section
-    end
-
-    for _, Existing in ipairs(Section.Tabs) do
-        if Existing.Name == TabName then
-            return Existing
-        end
-    end
-
-    local Tab = {
-        Name = TabName,
-        IconName = IconName or "circle",
-        Section = Section,
-        Window = self,
-        Sections = {},
-        Elements = {},
-        OnSelect = OnSelect,
-        Layout = ResolveLayout(Layout),
-        Scroll = nil
-    }
-
-    self:_CreateTabUI(Section, Tab)
-
-    function Tab:AddElement(Name, Type, ElementOptions)
-        ElementOptions = ElementOptions or {}
-
-        local Element = {
-            Name = tostring(Name),
-            Type = tostring(Type or "Element"),
-            Group = tostring(ElementOptions.Group or Section.Name),
-            Description = tostring(ElementOptions.Description or ""),
-            Container = ElementOptions.Container,
-            Flash = ElementOptions.Flash,
-            OnFocus = ElementOptions.OnFocus,
-            Tab = Tab,
-            Flag = nil,
-            Built = true,
-            Destroyed = false
-        }
-
-        if Window.Saves and type(ElementOptions.Get) == "function" and type(ElementOptions.Set) == "function" then
-            Element.Flag = tostring(ElementOptions.Flag or (Tab.Name .. "/" .. Element.Group .. "/" .. Element.Name))
-            Window.Saves:Register(Element.Flag, ElementOptions.Get, ElementOptions.Set)
-        end
-
-        function Element:Changed()
-            if Element.Flag and Window.Saves then
-                Window.Saves:Changed(Element.Flag)
-            end
-        end
-
-        function Element:Destroy()
-            Element.Destroyed = true
-
-            if Element.Flag and Window.Saves then
-                Window.Saves:Unregister(Element.Flag)
-            end
-
-            local Index = table.find(Tab.Elements, Element)
-
-            if Index then
-                table.remove(Tab.Elements, Index)
-            end
-        end
-
-        table.insert(Tab.Elements, Element)
-        return Element
-    end
-
-    table.insert(Section.Tabs, Tab)
-    table.insert(self.Tabs, Tab)
-
-    if Section.Open then
-        Section.Menu.Visible = true
-    end
-
-    if not self.ActiveTab then
-        self:SelectTab(Tab)
-    end
-
-    self:RefreshSearch()
-    return Tab
-end
-
-function Windows:CreateTab(Options)
+function Ecohub:CreateTab(Options)
     Options = type(Options) == "table" and Options or { tab = Options }
 
     local TabName = tostring(Options.tab or Options.Tab or Options.Name or Options.Title or "Tab")
     local SectionName = tostring(Options.section or Options.Section or "Main")
 
-    return self:AddTab(SectionName, TabName, Options.icon or Options.Icon, Options.OnSelect, Options.layout or Options.Layout)
+    return Tabs.Adicionar(SectionName, TabName, Options.icon or Options.Icon, Options.OnSelect, Options.layout or Options.Layout)
 end
 
-function Windows:GetTab(Key)
-    if type(Key) == "number" then
-        return self.Tabs[Key]
-    end
-
-    for _, Tab in ipairs(self.Tabs) do
-        if Tab.Name == Key then
-            return Tab
-        end
-    end
-
-    return nil
+function Ecohub:AddTab(SectionName, TabName, IconName, OnSelect, Layout)
+    return Tabs.Adicionar(SectionName, TabName, IconName, OnSelect, Layout)
 end
 
-function Windows:SelectTab(Tab)
-    if type(Tab) ~= "table" then
-        Tab = self:GetTab(Tab)
-    end
+function Ecohub:GetTab(Key)
+    return Tabs.Obter(Key)
+end
 
-    if type(Tab) ~= "table" or self.ActiveTab == Tab then
-        return
-    end
+function Ecohub:SelectTab(Tab)
+    Tabs.Selecionar(Tab)
+end
 
-    local Previous = self.ActiveTab
-
-    if Previous and Previous.Page then
-        Previous.Page.Visible = false
-    end
-
-    self.ActiveTab = Tab
-
-    if Tab.Page then
-        Tab.Page.Visible = true
-    end
-
-    if Previous and Previous.Style then
-        Previous:Style()
-    end
-
-    if Tab.Style then
-        Tab:Style()
-    end
-
-    self:_SetBreadcrumb({ Tab.Section.Name, Tab.Name })
-    self:_QueueFit()
-
-    if type(Tab.OnSelect) == "function" then
-        pcall(Tab.OnSelect, Tab)
+function Ecohub:LoadElements(Force)
+    if self.Elements then
+        self.Elements:_Load(nil, Force)
     end
 end
 
-function Windows:_BuildToggle()
-    self.ToggleGui = Util.Create("ScreenGui", {
-        Name = "EcohubToggle",
-        ResetOnSpawn = false,
-        IgnoreGuiInset = true,
-        DisplayOrder = 99,
-        ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    }, self.Gui.Parent)
-
-    self.ToggleButton = Util.Create("TextButton", {
-        Name = "ToggleButton",
-        Size = UDim2.fromOffset(48, 48),
-        Position = UDim2.new(0, 20, 0.5, -24),
-        BackgroundColor3 = DefaultTheme.Background,
-        BorderSizePixel = 0,
-        Text = "",
-        AutoButtonColor = false,
-        ClipsDescendants = true
-    }, self.ToggleGui)
-    self.ToggleButton:SetAttribute("NoTheme", true)
-    Util.Corner(self.ToggleButton, 10)
-
-    local Stroke = Util.Create("UIStroke", {
-        Color = DefaultTheme.Border,
-        Thickness = 1.5,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    }, self.ToggleButton)
-    Stroke:SetAttribute("NoTheme", true)
-
-    local Texture = Util.Create("ImageLabel", {
-        Name = "Texture",
-        Size = UDim2.fromScale(1, 1),
-        Position = UDim2.fromScale(0.5, 0.5),
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        BackgroundTransparency = 1,
-        Image = Config.ToggleImage,
-        ImageTransparency = 0.3,
-        ScaleType = Enum.ScaleType.Crop,
-        ZIndex = 1
-    }, self.ToggleButton)
-    Texture:SetAttribute("NoTheme", true)
-    Util.Corner(Texture, 10)
-end
-
-function Windows:_BindToggleDrag()
-    local Pressed = false
-    local Moved = false
-    local DragStart = nil
-    local StartPosition = nil
-
-    table.insert(self.Connections, self.ToggleButton.InputBegan:Connect(function(Input)
-        if not Util.IsPress(Input) then
-            return
-        end
-
-        Pressed = true
-        Moved = false
-        DragStart = Input.Position
-        StartPosition = self.ToggleButton.Position
-    end))
-
-    table.insert(self.Connections, UserInputService.InputChanged:Connect(function(Input)
-        if not Pressed or not Util.IsMove(Input) then
-            return
-        end
-
-        local Delta = Input.Position - DragStart
-
-        if Delta.Magnitude > 6 then
-            Moved = true
-        end
-
-        if Moved then
-            self.ToggleButton.Position = UDim2.new(
-                StartPosition.X.Scale,
-                StartPosition.X.Offset + Delta.X,
-                StartPosition.Y.Scale,
-                StartPosition.Y.Offset + Delta.Y
-            )
-        end
-    end))
-
-    table.insert(self.Connections, UserInputService.InputEnded:Connect(function(Input)
-        if not Pressed or not Util.IsPress(Input) then
-            return
-        end
-
-        Pressed = false
-
-        if not Moved then
-            self:Toggle()
-        end
-
-        Moved = false
-    end))
-end
-
-function Windows:_BindDrag()
-    local Dragging = false
-    local DragStart = nil
-    local StartPosition = nil
-
-    local function Begin(Input)
-        if Util.IsPress(Input) then
-            Dragging = true
-            DragStart = Input.Position
-            StartPosition = self.Window.Position
-        end
+function Ecohub:ListElements()
+    if self.Elements then
+        return self.Elements:_List()
     end
 
-    table.insert(self.Connections, self.Dashboard.InputBegan:Connect(Begin))
-    table.insert(self.Connections, self.Header.InputBegan:Connect(Begin))
-
-    table.insert(self.Connections, UserInputService.InputChanged:Connect(function(Input)
-        if not Dragging or not Util.IsMove(Input) then
-            return
-        end
-
-        local Delta = Input.Position - DragStart
-
-        self.Window.Position = UDim2.new(
-            StartPosition.X.Scale,
-            StartPosition.X.Offset + Delta.X,
-            StartPosition.Y.Scale,
-            StartPosition.Y.Offset + Delta.Y
-        )
-    end))
-
-    table.insert(self.Connections, UserInputService.InputEnded:Connect(function(Input)
-        if Util.IsPress(Input) then
-            Dragging = false
-        end
-    end))
+    return {}
 end
 
-function Windows:_BindToggle()
-    table.insert(self.Connections, UserInputService.InputBegan:Connect(function(Input, Processed)
-        if Processed then
-            return
-        end
+function Ecohub:SetElementsSource(Url)
+    local Parsed = Source.Parse(Url)
 
-        if Input.KeyCode == self.ToggleKey then
-            self:Toggle()
-        end
-    end))
-end
-
-function Windows:_FitTarget()
-    local Tab = self.ActiveTab
-    local Base = self.Size
-    local Camera = workspace.CurrentCamera
-    local View = Camera and Camera.ViewportSize or Vector2.new(1920, 1080)
-    local Width = Base.X.Offset
-    local Height = Base.Y.Offset
-
-    if Tab and Tab.Columns then
-        if Base.X.Scale == 0 then
-            local Count = 0
-
-            for _, Element in ipairs(Tab.Elements) do
-                if Element.Built and not Element.Destroyed then
-                    Count = Count + 1
-                end
-            end
-
-            local Range = math.max(Config.FitFull - Config.FitStart, 1)
-            local Alpha = math.clamp((Count - Config.FitStart) / Range, 0, 1)
-
-            Width = math.min(Base.X.Offset + Config.FitWidth * Alpha, math.max(Base.X.Offset, View.X * 0.95))
-        end
-
-        if Base.Y.Scale == 0 then
-            local Needed = Tab.Columns.AbsoluteSize.Y + 16 + 40
-
-            Height = math.clamp(Needed, Base.Y.Offset, math.max(Base.Y.Offset, View.Y * Config.FitHeight))
-        end
+    if not Parsed then
+        Notifications.Report("Invalid source", "elements source: " .. tostring(Url))
+        return false
     end
 
-    return UDim2.new(Base.X.Scale, math.floor(Width + 0.5), Base.Y.Scale, math.floor(Height + 0.5))
+    Github.ElementsPath = Parsed.Path
+    Github.ElementsApi = "https://api.github.com/repos/" .. Parsed.Repo .. "/contents/" .. Parsed.Path .. "?ref=" .. Parsed.Branch
+    Github.ElementsRaw = Parsed.Raw
+    Github.ElementsCdn = Parsed.Cdn
+    Github.ElementsList = Parsed.List
+
+    return true
 end
 
-function Windows:_Fit()
-    if self.Destroyed or not self.Window or not Config.AutoFit then
-        return
-    end
-
-    local Target = self:_FitTarget()
-    local Current = self.Window.Size
-
-    if math.abs(Current.X.Offset - Target.X.Offset) <= 2 and math.abs(Current.Y.Offset - Target.Y.Offset) <= 2 then
-        return
-    end
-
-    Util.Tween(self.Window, Config.FitTween, { Size = Target })
+function Ecohub:LoadFeature(Name, Options)
+    return Features:Load(Name, Options)
 end
 
-function Windows:_QueueFit()
-    if self.Destroyed or not Config.AutoFit then
-        return
-    end
-
-    self.FitToken = (self.FitToken or 0) + 1
-
-    local Token = self.FitToken
-
-    task.delay(Config.FitDelay, function()
-        if not self.Destroyed and self.FitToken == Token then
-            self:_Fit()
-        end
-    end)
+function Ecohub:LoadFeatures(List, Options)
+    return Features:LoadMany(List, Options)
 end
 
-function Windows:SetVisible(State)
-    State = State and true or false
-
-    if not State then
-        self:CloseSearch()
-        self:CloseSettings()
-    end
-
-    self.Visible = State
-    self.Window.Visible = State
+function Ecohub:LoadAllFeatures(Options)
+    return Features:LoadAll(Options)
 end
 
-function Windows:Toggle()
-    self:SetVisible(not self.Visible)
+function Ecohub:PreloadFeatures(List)
+    return Features:Preload(List)
 end
 
-function Windows:SetMinimized(State)
-    self:SetVisible(not State)
+function Ecohub:UnloadFeature(Name)
+    return Features:Unload(Name)
 end
 
-function Windows:IsMinimized()
-    return not self.Visible
+function Ecohub:UnloadAllFeatures()
+    return Features:UnloadAll()
 end
 
-function Windows:SetToggleKey(KeyCode)
-    if typeof(KeyCode) == "EnumItem" then
-        self.ToggleKey = KeyCode
-
-        if self.Saves then
-            self.Saves:SetSetting("ToggleKey", KeyCode.Name)
-        end
-    end
+function Ecohub:GetLoadedFeatures()
+    return Features:GetLoaded()
 end
 
-Windows.SetMinimizeKey = Windows.SetToggleKey
+function Ecohub:IsFeatureLoaded(Name)
+    return Features:IsLoaded(Name)
+end
 
-function Windows:Configure(Options, KeepLayout)
+function Ecohub:ListFeatures()
+    return Features:List()
+end
+
+function Ecohub:RefreshFeatures()
+    return Features:Refresh()
+end
+
+function Ecohub:SetFeaturesSource(Url)
+    return Features:SetSource(Url)
+end
+
+function Ecohub:SetTitle(Text)
+    self.Title = Text
+    Sidebar.RotuloTitulo.Text = Text
+end
+
+function Ecohub:SetSubtitle(Text)
+    self.Subtitle = Text
+    Sidebar.RotuloSubtitulo.Text = Text
+end
+
+Ecohub.SetSubTitle = Ecohub.SetSubtitle
+
+function Ecohub:Configure(Options)
     Options = type(Options) == "table" and Options or {}
 
     if Options.Title ~= nil then
@@ -6931,31 +3059,16 @@ function Windows:Configure(Options, KeepLayout)
         self:SetSubtitle(tostring(SubTitle))
     end
 
-    if not KeepLayout and typeof(Options.Size) == "UDim2" then
-        self.Size = ResolveSize(Options.Size)
-        self.Window.Size = self.Size
-        self:_QueueFit()
+    if typeof(Options.Size) == "UDim2" and self.Window then
+        self.Window.Size = Options.Size
     end
 
     if typeof(Options.MinimizeKey) == "EnumItem" then
-        self.ToggleKey = Options.MinimizeKey
-        self.KeyLocked = true
+        Toggle.Tecla = Options.MinimizeKey
     end
 end
 
-function Windows:SetTitle(Text)
-    self.Title = Text
-    self.TitleLabel.Text = Text
-end
-
-function Windows:SetSubtitle(Text)
-    self.Subtitle = Text
-    self.SubtitleLabel.Text = Text
-end
-
-Windows.SetSubTitle = Windows.SetSubtitle
-
-function Windows:Notify(Options)
+function Ecohub:Notify(Options)
     if type(Options) ~= "table" then
         Options = { Description = tostring(Options) }
     end
@@ -6963,386 +3076,266 @@ function Windows:Notify(Options)
     Notifications.Send(Options)
 end
 
-function Windows:_BindLocale()
-    local Window = self
-    local Link = {
-        Connect = function(_, Signal, Callback)
-            local Connection = Signal:Connect(Callback)
-            table.insert(Window.Connections, Connection)
-            return Connection
-        end
-    }
-
-    Locale.Watch(Link)
-    Roblox.Load()
-
-    local Unsubscribe = Locale.OnChange(function()
-        Window:_Relocalize()
-    end)
-
-    table.insert(self.Connections, { Disconnect = Unsubscribe })
+function Ecohub:Toggle()
+    Toggle.Alternar()
 end
 
-function Windows:_Relocalize()
-    if self.Destroyed or not self.Gui then
+function Ecohub:SetVisible(Estado)
+    self.Window.Visible = Estado and true or false
+end
+
+function Ecohub:SetLanguage(Lang)
+    Components.Locale.SetLang(Lang)
+end
+
+function Ecohub:GetLanguage()
+    return Components.Locale.GetLang()
+end
+
+function Ecohub:AddTranslations(Languages)
+    return Components.Locale.AddMany(Languages)
+end
+
+function Ecohub:Translate(Text)
+    return Components.Locale.Translate(tostring(Text))
+end
+
+function Ecohub:TranslateGame(Estado)
+    if self.GameConexao then
+        self.GameConexao:Disconnect()
+        self.GameConexao = nil
+    end
+
+    if not Estado then
         return
     end
 
-    self.SearchButton.Text = Locale.Translate("Search...")
-    self.PaletteInput.PlaceholderText = Locale.Translate("Search tabs and elements...")
-
-    if self.Crumbs then
-        self:_SetBreadcrumb(self.Crumbs)
-    end
-
-    self:RefreshSearch()
-end
-
-function Windows:SetLanguage(Lang)
-    Locale.SetLang(Lang)
-end
-
-function Windows:GetLanguage()
-    return Locale.GetLang()
-end
-
-function Windows:AddTranslations(Languages)
-    return Locale.AddMany(Languages)
-end
-
-function Windows:Translate(Text)
-    return Locale.Translate(tostring(Text))
-end
-
-function Windows:TranslateGame(State)
-    if self.GameConnection then
-        self.GameConnection:Disconnect()
-        self.GameConnection = nil
-    end
-
-    if not State then
-        return
-    end
-
-    local PlayerGui = GetPlayerGui()
+    local PlayerGui = Destino.PlayerGui()
 
     if not PlayerGui then
         return
     end
 
-    local function Attach(Gui)
+    local function Anexar(Gui)
         if Gui:IsA("ScreenGui") and not string.find(string.lower(Gui.Name), "^ecohub") then
-            Locale.Attach(Gui)
+            Components.Locale.Attach(Gui)
         end
     end
 
     for _, Gui in ipairs(PlayerGui:GetChildren()) do
-        Attach(Gui)
+        Anexar(Gui)
     end
 
-    self.GameConnection = PlayerGui.ChildAdded:Connect(Attach)
-    table.insert(self.Connections, self.GameConnection)
+    self.GameConexao = PlayerGui.ChildAdded:Connect(Anexar)
+    table.insert(self.Conexoes, self.GameConexao)
 end
 
-function Windows:LoadFeature(Name, Options)
-    return self.Features:Load(Name, Options)
+function Ecohub.Idioma()
+    local Locale = Components.Locale
+
+    local Ligacao = {
+        Connect = function(_, Sinal, Funcao)
+            local Conexao = Sinal:Connect(Funcao)
+            table.insert(Ecohub.Conexoes, Conexao)
+            return Conexao
+        end
+    }
+
+    Locale.Watch(Ligacao)
+    Locale.Roblox.Load()
+    Locale.Attach(Ecohub.Gui)
 end
 
-function Windows:LoadFeatures(List, Options)
-    return self.Features:LoadMany(List, Options)
-end
+function Ecohub.Registrar()
+    local Elementos = Components.Elements
 
-function Windows:LoadAllFeatures(Options)
-    return self.Features:LoadAll(Options)
-end
-
-function Windows:PreloadFeatures(List)
-    return self.Features:Preload(List)
-end
-
-function Windows:UnloadFeature(Name)
-    return self.Features:Unload(Name)
-end
-
-function Windows:UnloadAllFeatures()
-    return self.Features:UnloadAll()
-end
-
-function Windows:GetLoadedFeatures()
-    return self.Features:GetLoaded()
-end
-
-function Windows:IsFeatureLoaded(Name)
-    return self.Features:IsLoaded(Name)
-end
-
-function Windows:ListFeatures()
-    return self.Features:List()
-end
-
-function Windows:RefreshFeatures()
-    return self.Features:Refresh()
-end
-
-function Windows:SetFeaturesSource(Url)
-    return self.Features:SetSource(Url)
-end
-
-function Windows:SetElementsSource(Url)
-    local Parsed = Source.Parse(Url)
-
-    if not Parsed then
-        Report("Invalid source", "elements source: " .. tostring(Url))
-        return false
+    if Elementos then
+        Ecohub.Elements = Elementos.Registry.new()
+        Ecohub.Elements.Panel = Ecohub
     end
 
-    Github.ElementsPath = Parsed.Path
-    Github.ElementsApi = "https://api.github.com/repos/" .. Parsed.Repo .. "/contents/" .. Parsed.Path .. "?ref=" .. Parsed.Branch
-    Github.ElementsRaw = Parsed.Raw
-    Github.ElementsCdn = Parsed.Cdn
-    Github.ElementsList = Parsed.List
+    local Env = Runtime.Env
 
-    return true
+    Env.Notify = Notifications.Send
+    Env.EcoHubPanel = Ecohub
+    Env.EcoHubElements = Ecohub.Elements
+    Env.EcoHubLibrary = Librarys
+    Env.Librarys = Librarys
+    Env.Library = Librarys
+    Env.Window = Ecohub
+    Env.Windows = Ecohub
+
+    Env.EcoHubDestroy = function()
+        Ecohub:Destroy()
+    end
 end
 
-function Windows:Destroy()
+function Ecohub:Destroy()
     if self.Destroyed then
         return
     end
 
+    pcall(Features.UnloadAll, Features)
+
     self.Destroyed = true
 
-    if self.Features then
-        self.Features:UnloadAll()
+    for _, Conexao in ipairs(self.Conexoes) do
+        pcall(function()
+            Conexao:Disconnect()
+        end)
     end
 
-    for _, Connection in ipairs(self.Connections) do
-        Connection:Disconnect()
-    end
+    self.Conexoes = {}
 
-    self.Connections = {}
-
-    if self.Saves then
-        local Saves = self.Saves
-
-        self.Saves = nil
-        Saves:Flush()
-        Saves:Destroy()
-
-        if rawequal(env.EcoHubSaves, Saves) then
-            env.EcoHubSaves = nil
-        end
-    end
+    Tabs.Destruir()
 
     if self.Elements then
         self.Elements.Destroyed = true
-
-        if rawequal(env.EcoHubElements, self.Elements) then
-            env.EcoHubElements = nil
-        end
-
-        if rawequal(env.EcoHubPanel, self) then
-            env.EcoHubPanel = nil
-        end
     end
 
-    if self.SearchChanged then
-        self.SearchChanged:Destroy()
-        self.SearchChanged = nil
+    local Env = Runtime.Env
+
+    if rawequal(Env.EcoHubPanel, self) then
+        Env.EcoHubPanel = nil
+        Env.EcoHubElements = nil
+        Env.EcoHubLibrary = nil
+        Env.EcoHubDestroy = nil
     end
+
+    if rawequal(Env.Window, self) then
+        Env.Window = nil
+        Env.Windows = nil
+    end
+
+    if rawequal(Env.Notify, Notifications.Send) then
+        Env.Notify = nil
+    end
+
+    Save.Flush()
+    Toggle.Destruir()
 
     if self.Gui then
-        local Gui = self.Gui
+        local Tela = self.Gui
         self.Gui = nil
-        Gui:Destroy()
+        Tela:Destroy()
     end
-
-    if self.ToggleGui then
-        local ToggleGui = self.ToggleGui
-        self.ToggleGui = nil
-        ToggleGui:Destroy()
-    end
-
-    Protection.Destroy()
-
-    env.EcoHubDestroy = nil
 
     if Librarys.Window == self then
         Librarys.Window = nil
-        Librarys.Windows = nil
-        Librarys.Elements = nil
-        Librarys.FeatureConfig = nil
     end
 end
 
--- // Librarys
+function Ecohub.Criar(Options)
+    Ecohub.Reiniciar()
 
+    local Alvo = Destino.Obter()
+    Antigo.Remover(Alvo)
+    Components.Carregar({
+        Sidebar = Sidebar,
+        Scroll = Scroll,
+        Icons = Icons,
+        GetWindow = function() return Librarys.Window end,
+        GetElements = function() return Components.Elements end
+    })
+
+    Tabs = Components.Tabs or TabsAusente
+    Ecohub.Tabs = Tabs.Lista
+
+    local Tela = Instance.new("ScreenGui")
+    Tela.Name = "Ecohub"
+    Tela.ResetOnSpawn = false
+    Tela.IgnoreGuiInset = true
+    Tela.DisplayOrder = 100
+    Tela.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    Tela.Parent = Alvo
+
+    local Janela = Instance.new("Frame")
+    Janela.Name = "Janela"
+    Janela.AnchorPoint = Vector2.new(0.5, 0.5)
+    Janela.Position = UDim2.fromScale(0.5, 0.5)
+    Janela.Size = UDim2.fromOffset(Ecohub.Largura, Ecohub.Altura)
+    Janela.BackgroundColor3 = Themes.Background
+    Janela.BorderSizePixel = 0
+    Janela.Active = true
+    Janela.Parent = Tela
+
+    local CantoJanela = Instance.new("UICorner")
+    CantoJanela.CornerRadius = UDim.new(0, Ecohub.Raio)
+    CantoJanela.Parent = Janela
+
+    local Borda = Instance.new("UIStroke")
+    Borda.Thickness = 1.5
+    Borda.Color = Themes.Border
+    Borda.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    Borda.Parent = Janela
+
+    local Alca = Instance.new("Frame")
+    Alca.Name = "Alca"
+    Alca.Size = UDim2.new(1, 0, 0, Tabs.AlturaCabecalho)
+    Alca.BackgroundTransparency = 1
+    Alca.BorderSizePixel = 0
+    Alca.Parent = Janela
+
+    local Conteudo = Instance.new("Frame")
+    Conteudo.Name = "Conteudo"
+    Conteudo.Position = UDim2.fromOffset(Sidebar.LarguraAberta + 1, 0)
+    Conteudo.Size = UDim2.new(1, -(Sidebar.LarguraAberta + 1), 1, 0)
+    Conteudo.BackgroundTransparency = 1
+    Conteudo.BorderSizePixel = 0
+    Conteudo.Parent = Janela
+
+    Ecohub.Gui = Tela
+    Ecohub.Window = Janela
+    Ecohub.Content = Conteudo
+    Librarys.Window = Ecohub
+
+    Sidebar.Criar(Janela, Conteudo, Ecohub.Raio)
+    Tabs.Criar(Conteudo)
+    Features.Init(Ecohub)
+
+    local Arraste = Arrastar.Aplicar(Janela, { Alca, Sidebar.Cabecalho })
+    Maximizar.Preparar(Janela, Arraste)
+    Toggle.Criar(Alvo, Janela)
+    Fechar.Criar(Janela, Ecohub.Raio, function()
+        Ecohub:Destroy()
+    end)
+    Controles.Criar(Janela)
+
+    Tela.Destroying:Connect(function()
+        Ecohub:Destroy()
+    end)
+
+    Ecohub.Idioma()
+    Ecohub.Registrar()
+    Ecohub:Configure(Options)
+    Ecohub:LoadElements()
+    Features:Warm()
+
+    if Icons.Erro then
+        Notifications.Report("Icons failed", Icons.Erro)
+    end
+
+    return Ecohub
+end
+
+-- // Iniciar
 function Librarys:CreateWindow(Options)
     if Options == nil and type(self) == "table" and not rawequal(self, Librarys) then
         Options = self
     end
 
-    local Existing = Librarys.Window
+    local Janela = Librarys.Window
 
-    if Existing and not Existing.Destroyed then
-        Existing:Configure(Options, true)
-        return Existing
+    if Janela and not Janela.Destroyed then
+        Janela:Configure(Options)
+        return Janela
     end
 
-    local Window = Windows.new(Options)
-
-    if Window then
-        Librarys.Window = Window
-
-        env.EcoHubDestroy = function()
-            Window:Destroy()
-        end
-
-        Librarys.Windows = Window
-        Librarys.Elements = Window.Elements
-        Librarys.FeatureConfig = Window.FeatureConfig
-
-        Window:LoadElements()
-        Window.Features:Warm()
-
-        Protection.Apply(Window)
-    end
-
-    return Window
+    return Ecohub.Criar(Options)
 end
 
-local ForwardMethods = {
-    "LoadFeature",
-    "LoadFeatures",
-    "LoadAllFeatures",
-    "PreloadFeatures",
-    "UnloadFeature",
-    "UnloadAllFeatures",
-    "GetLoadedFeatures",
-    "IsFeatureLoaded",
-    "ListFeatures",
-    "RefreshFeatures",
-    "SetFeaturesSource",
-    "SetElementsSource",
-    "ListElements",
-    "LoadElements",
-    "CreateTab",
-    "GetTab",
-    "SelectTab",
-    "TranslateGame"
-}
-
-for _, Method in ipairs(ForwardMethods) do
-    Librarys[Method] = function(_, ...)
-        local Window = Librarys.Window
-
-        if not Window or Window.Destroyed then
-            Report("Window missing", Method .. " needs a window, call CreateWindow first")
-            return nil
-        end
-
-        return Window[Method](Window, ...)
-    end
-end
-
-Librarys.Locale = Locale
-
-function Librarys.SetLanguage(First, Second)
-    Locale.SetLang(rawequal(First, Librarys) and Second or First)
-end
-
-function Librarys.GetLanguage()
-    return Locale.GetLang()
-end
-
-function Librarys.AddTranslations(First, Second)
-    return Locale.AddMany(rawequal(First, Librarys) and Second or First)
-end
-
-function Librarys.Translate(First, Second)
-    local Text = rawequal(First, Librarys) and Second or First
-    return Locale.Translate(tostring(Text))
-end
-
--- // Init
-local function ReusePrevious()
-    local Previous = env.EcoHubLibrary
-
-    if type(Previous) ~= "table" then
-        return nil
-    end
-
-    local Old = rawget(Previous, "Window")
-
-    if type(Old) ~= "table" or Old.Destroyed then
-        return nil
-    end
-
-    local Loader = Old.Features
-
-    if type(Loader) ~= "table" or type(Loader.Busy) ~= "function" then
-        return nil
-    end
-
-    local Limit = type(Old.FeatureConfig) == "table" and Old.FeatureConfig.ReloadGuard or 60
-    local Busy = Loader:Busy(Limit)
-
-    if Busy then
-        warn("[Ecohub] library reload ignored while feature " .. tostring(Busy) .. " is loading")
-        return Previous
-    end
-
-    return nil
-end
-
-local function RemovePrevious()
-    local Previous = env.EcoHubLibrary
-
-    if type(env.EcoHubDestroy) == "function" then
-        pcall(env.EcoHubDestroy)
-    end
-
-    local Panel = env.EcoHubPanel
-
-    if type(Panel) == "table" and not Panel.Destroyed and type(Panel.Destroy) == "function" then
-        pcall(Panel.Destroy, Panel)
-    end
-
-    if type(Previous) == "table" then
-        local Old = rawget(Previous, "Window")
-
-        if type(Old) == "table" and not Old.Destroyed and type(Old.Destroy) == "function" then
-            pcall(Old.Destroy, Old)
-        end
-    end
-
-    local PlayerGui = GetPlayerGui()
-
-    if PlayerGui then
-        for _, Name in ipairs({ "Ecohub", "EcohubToggle" }) do
-            for _, Child in ipairs(PlayerGui:GetChildren()) do
-                if Child.Name == Name then
-                    pcall(Child.Destroy, Child)
-                end
-            end
-        end
-    end
-
-    env.EcoHubDestroy = nil
-    env.EcoHubPanel = nil
-    env.EcoHubElements = nil
-    env.EcoHubLibrary = nil
-end
-
-local Reused = ReusePrevious()
-
-if Reused then
-    return Reused
-end
-
-RemovePrevious()
-
-env.EcoHubLibrary = Librarys
-env.Librarys = Librarys
+-- // Env
+Runtime.Env.Librarys = Librarys
+Runtime.Env.Library = Librarys
 
 return Librarys
