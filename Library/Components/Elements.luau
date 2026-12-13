@@ -545,12 +545,11 @@ end
 -- // Builder
 local Builder = {
     Info = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-    HoverAlpha = 0.94,
-    MinHeight = 38,
-    FramePad = 5,
-    FrameSide = 12,
+    MinHeight = 36,
+    FramePad = 4,
+    FrameSide = 2,
     FramelessPad = 3,
-    FramelessSide = 8
+    FramelessSide = 2
 }
 
 function Builder.Create(Window, Section, Name, Options)
@@ -589,29 +588,7 @@ function Builder.Create(Window, Section, Name, Options)
     Container:SetAttribute("NoTheme", true)
 
     local Constraint = Util.Create("UISizeConstraint", { MinSize = Vector2.new(0, Builder.MinHeight) }, Container)
-    local Border = Util.Create("UIStroke", { Name = "Border", Color = Themes.Border, Thickness = 1, Enabled = false }, Container)
-    local Flash = Util.Create("UIStroke", { Name = "Flash", Color = Themes.Active, Thickness = 1.5, Transparency = 1 }, Container)
     local Inset = Util.Create("UIPadding", { Name = "Inset" }, Container)
-
-    local Deco = Util.Create("Frame", {
-        Name = "Hover",
-        BackgroundColor3 = Themes.Active,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Size = UDim2.fromScale(1, 1),
-        Visible = false
-    }, Container)
-    Util.Corner(Deco, 8)
-
-    if not IsTouch then
-        Container.MouseEnter:Connect(function()
-            Util.Tween(Deco, Builder.Info, { BackgroundTransparency = Builder.HoverAlpha })
-        end)
-
-        Container.MouseLeave:Connect(function()
-            Util.Tween(Deco, Builder.Info, { BackgroundTransparency = 1 })
-        end)
-    end
 
     local Core = {
         Type = Name,
@@ -623,10 +600,7 @@ function Builder.Create(Window, Section, Name, Options)
         Section = Section,
         Container = Container,
         Constraint = Constraint,
-        Border = Border,
-        Flash = Flash,
         Inset = Inset,
-        Deco = Deco,
         Calls = {},
         Built = false,
         Building = false,
@@ -642,14 +616,10 @@ function Builder.Create(Window, Section, Name, Options)
 
         Container.BackgroundTransparency = 1
         Constraint.MinSize = Vector2.new(0, Frameless and 0 or Builder.MinHeight)
-        Border.Enabled = false
         Inset.PaddingTop = UDim.new(0, Pad)
         Inset.PaddingBottom = UDim.new(0, Pad)
         Inset.PaddingLeft = UDim.new(0, Side)
         Inset.PaddingRight = UDim.new(0, Side)
-        Deco.Position = UDim2.fromOffset(-Side, -Pad)
-        Deco.Size = UDim2.new(1, Side * 2, 1, Pad * 2)
-        Deco.Visible = not Frameless
     end
 
     function Core:Build(Entry, BuildOptions, Attempt)

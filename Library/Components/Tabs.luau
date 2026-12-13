@@ -52,18 +52,11 @@ function Tabs.Cartao(Pai, Ordem)
         Name = "Holder",
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         LayoutOrder = Ordem or 1
     }, Pai)
     Cartao:SetAttribute("NoTheme", true)
-    Util.Corner(Cartao, 8)
-    Util.Create("UIGradient", {
-        Color = ColorSequence.new(Themes.GradientTop, Themes.GradientBottom),
-        Rotation = 90
-    }, Cartao)
-    Util.Create("UIStroke", { Name = "Border", Color = Themes.Border, Thickness = 1 }, Cartao)
-    Util.Padding(Cartao, 4, 4, 0, 0)
     Util.List(Cartao, Tabs.EspacoElementos)
 
     return Cartao
