@@ -353,7 +353,7 @@ function Tabs.CriarSecao(Tab, Nome)
         Name = Nome,
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundColor3 = Themes.Background,
+        BackgroundColor3 = Themes.Palette,
         BorderSizePixel = 0,
         LayoutOrder = #Tab.Sections + 1
     }, Tab.Left)
