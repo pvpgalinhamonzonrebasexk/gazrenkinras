@@ -353,12 +353,13 @@ function Tabs.CriarSecao(Tab, Nome)
         Name = Nome,
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundColor3 = Themes.Palette,
+        BackgroundColor3 = Themes.Field,
         BorderSizePixel = 0,
         LayoutOrder = #Tab.Sections + 1
     }, Tab.Left)
     Section.Frame:SetAttribute("NoTheme", true)
-    Util.Padding(Section.Frame, 6, 6, 6, 6)
+    Util.Corner(Section.Frame, 8)
+    Util.Padding(Section.Frame, 8, 8, 8, 8)
     Util.List(Section.Frame, 6)
 
     local Cabecalho = Util.Create("Frame", {
