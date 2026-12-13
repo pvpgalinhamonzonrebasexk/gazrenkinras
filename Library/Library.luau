@@ -18,8 +18,7 @@ local Github = {
     ComponentsPath = "Library/Components",
     ElementsPath = "Library/Elements",
     FeaturesPath = "Features",
-    IconsPath = "Assets/Icons.lua",
-    NotificationsPath = "Templates/Notification.luau"
+    IconsPath = "Assets/Icons.lua"
 }
 
 function Github.Raw(Caminho)
@@ -35,7 +34,6 @@ function Github.Atualizar()
     Github.ElementsRaw = Github.Raw(Github.ElementsPath .. "/")
     Github.ElementsCdn = Github.Cdn(Github.ElementsPath .. "/")
     Github.ElementsList = "https://data.jsdelivr.com/v1/packages/gh/" .. Github.Repo .. "@" .. Github.Branch .. "?structure=flat"
-    Github.NotificationsUrl = Github.Raw(Github.NotificationsPath)
 end
 
 Github.Atualizar()
@@ -81,9 +79,6 @@ function Icons.Carregar()
         if Sucesso and type(Resultado) == "table" and type(Resultado.assets) == "table" then
             return Resultado.assets
         end
-
-        local Motivo = Sucesso and "invalid icon file" or tostring(Resultado)
-        warn("[Ecohub] Icons: failed to load " .. Url .. " (" .. Motivo .. ")")
     end
 
     Icons.Erro = "no icon source could be loaded"
@@ -372,7 +367,7 @@ function Http.Race(urls, validate, options)
 
     while not state.Done do
         local now = os.clock()
-        if now >= deadline or state.Fatal >= fatalLimit then
+        if now >= deadline or state.Fatal >= fatalLimit or state.Missing >= fatalLimit then
             break
         end
         if started < total then
@@ -393,7 +388,7 @@ function Http.Race(urls, validate, options)
     if value then
         return value, nil, false
     end
-    local gone = total > 0 and (state.Missing >= total or state.Fatal >= fatalLimit)
+    local gone = total > 0 and (state.Missing >= fatalLimit or state.Fatal >= fatalLimit)
     return nil, state.Reason or "download timed out", gone
 end
 
@@ -450,103 +445,14 @@ function Source.Urls(repo, branch, file, stamp)
 end
 
 
--- // Notifications
-local Notifications = {
-    Module = nil,
-    Loading = false,
-    Failed = false,
-    Queue = {},
-    Duration = 8,
-    MaxText = 220,
-    MaxQueue = 20
-}
+-- // Log
+local Log = {}
 
-function Notifications.Send(Options)
-    local Module = Notifications.Module
-
-    if Module then
-        pcall(Module.Notify, Options)
-        return
-    end
-
-    if Notifications.Failed then
-        return
-    end
-
-    if #Notifications.Queue < Notifications.MaxQueue then
-        table.insert(Notifications.Queue, Options)
-    end
-
-    Notifications.Load()
+function Log.Report(Title)
+    print("[Ecohub] " .. tostring(Title))
 end
 
-function Notifications.Load()
-    if Notifications.Module or Notifications.Loading or Notifications.Failed then
-        return
-    end
-
-    Notifications.Loading = true
-
-    task.spawn(function()
-        local Source, Failure = Http.Try({ Github.NotificationsUrl .. "?t=" .. tostring(os.time()) }, 3)
-        local Module = nil
-
-        if Source then
-            local Chunk, CompileError = loadstring(Source)
-
-            if Chunk then
-                local Ran, Result = pcall(Chunk)
-
-                if Ran and type(Result) == "table" then
-                    Module = Result
-                else
-                    Failure = tostring(Result)
-                end
-            else
-                Failure = tostring(CompileError)
-            end
-        end
-
-        Notifications.Loading = false
-
-        if not Module then
-            Notifications.Failed = true
-            Notifications.Queue = {}
-            warn("[Ecohub] Notifications failed: " .. tostring(Failure))
-            return
-        end
-
-        pcall(Module.SetSide, "Right")
-        pcall(Module.SetGroup, true)
-
-        Notifications.Module = Module
-
-        local Queue = Notifications.Queue
-        Notifications.Queue = {}
-
-        for _, Options in ipairs(Queue) do
-            Notifications.Send(Options)
-        end
-    end)
-end
-
-function Notifications.Report(Title, Detail, Kind)
-    local Message = tostring(Detail)
-    local Short = Message
-
-    warn("[Ecohub] " .. tostring(Title) .. ": " .. Message)
-
-    if #Short > Notifications.MaxText then
-        Short = string.sub(Short, 1, Notifications.MaxText) .. "..."
-    end
-
-    task.spawn(Notifications.Send, {
-        Title = tostring(Title),
-        Description = Short,
-        Type = Kind == "Warning" and "Warning" or "Error",
-        Duration = Notifications.Duration,
-        RichText = false
-    })
+function Log.Notify()
 end
 
 -- // Destino
@@ -579,7 +485,10 @@ local Components = {
     Language = nil,
     Elements = nil,
     Tabs = nil,
-    Contexto = nil
+    Contexto = nil,
+    Tentativas = 3,
+    Espera = 20,
+    Limite = 90
 }
 
 Components.Validos = {
@@ -619,7 +528,7 @@ function Components.Montar()
         Http = Http,
         Github = Github,
         Themes = Themes,
-        Report = Notifications.Report,
+        Report = Log.Report,
         Env = Runtime.Env,
         IsTouch = Runtime.Touch,
         GetPlayerGui = Destino.PlayerGui,
@@ -629,46 +538,113 @@ function Components.Montar()
     return Components.Contexto
 end
 
-function Components.Urls(Nomes)
+function Components.Validar(Codigo)
+    local Funcao, Erro = loadstring(Util.Prepare(Codigo, Components.Cabecalho))
+
+    if not Funcao then
+        return nil, tostring(Erro), true
+    end
+
+    return { Funcao = Funcao, Codigo = Codigo }
+end
+
+function Components.Arquivo(Campo)
+    return "Ecohub_" .. Campo .. ".txt"
+end
+
+function Components.Guardar(Campo, Codigo)
+    if type(writefile) == "function" then
+        pcall(writefile, Components.Arquivo(Campo), Codigo)
+    end
+end
+
+function Components.Recuperar(Campo)
+    if type(isfile) ~= "function" or type(readfile) ~= "function" then
+        return nil
+    end
+
+    local Existe, Presente = pcall(isfile, Components.Arquivo(Campo))
+
+    if not Existe or not Presente then
+        return nil
+    end
+
+    local Leu, Codigo = pcall(readfile, Components.Arquivo(Campo))
+
+    if not Leu or type(Codigo) ~= "string" then
+        return nil
+    end
+
+    return (Components.Validar(Codigo))
+end
+
+function Components.Baixar(Nomes)
     local Carimbo = "?t=" .. tostring(os.time())
-    local Urls = {}
-    local Reservas = {}
 
     for _, Nome in ipairs(Nomes) do
         for _, Extensao in ipairs(Components.Extensoes) do
             local Caminho = Github.ComponentsPath .. "/" .. Nome .. Extensao
-            table.insert(Urls, Github.Raw(Caminho) .. Carimbo)
-            table.insert(Reservas, Github.Cdn(Caminho))
+            local Urls = Source.Urls(Github.Repo, Github.Branch, Caminho, Carimbo)
+            local Resultado = nil
+            local Ausente = false
+
+            for Tentativa = 1, Components.Tentativas do
+                local Motivo = nil
+
+                Resultado, Motivo, Ausente = Http.Race(Urls, Components.Validar, {
+                    Timeout = Components.Espera,
+                    Parallel = 3
+                })
+
+                if Resultado or Ausente then
+                    break
+                end
+
+                task.wait(0.5 * Tentativa)
+            end
+
+            if Resultado then
+                return Resultado
+            end
+
+            if not Ausente then
+                return nil
+            end
         end
     end
 
-    for _, Url in ipairs(Reservas) do
-        table.insert(Urls, Url)
-    end
-
-    return Urls
+    return nil
 end
 
-function Components.Ler(Nomes)
-    local Codigo, Falha = Http.Try(Components.Urls(Nomes), 2)
+function Components.Executar(Pacote, Campo)
+    local Rodou, Resultado = pcall(Pacote.Funcao, Components.Contexto)
 
-    if not Codigo then
-        return nil, tostring(Falha)
+    if Rodou and type(Resultado) == "table" and Components.Validos[Campo](Resultado) then
+        return Resultado
     end
 
-    local Funcao, Erro = loadstring(Util.Prepare(Codigo, Components.Cabecalho))
+    return nil
+end
 
-    if not Funcao then
-        return nil, tostring(Erro)
+function Components.Ler(Campo, Nomes)
+    local Pacote = Components.Baixar(Nomes)
+
+    if Pacote then
+        local Resultado = Components.Executar(Pacote, Campo)
+
+        if Resultado then
+            Components.Guardar(Campo, Pacote.Codigo)
+            return Resultado
+        end
     end
 
-    local Rodou, Resultado = pcall(Funcao, Components.Contexto)
+    local Reserva = Components.Recuperar(Campo)
 
-    if not Rodou then
-        return nil, tostring(Resultado)
+    if Reserva then
+        return Components.Executar(Reserva, Campo)
     end
 
-    return Resultado
+    return nil
 end
 
 function Components.Carregar(Extras)
@@ -685,12 +661,12 @@ function Components.Carregar(Extras)
             Pendentes = Pendentes + 1
 
             task.spawn(function()
-                local Resultado, Erro = Components.Ler(Nomes)
+                local Rodou, Resultado = pcall(Components.Ler, Campo, Nomes)
 
-                if type(Resultado) == "table" and Components.Validos[Campo](Resultado) then
+                if Rodou and Resultado then
                     Components[Campo] = Resultado
                 else
-                    Notifications.Report(Campo .. " failed", Erro or "invalid component", Campo == "Language" and "Warning" or nil)
+                    Log.Report(Campo .. " failed")
                 end
 
                 Pendentes = Pendentes - 1
@@ -698,7 +674,9 @@ function Components.Carregar(Extras)
         end
     end
 
-    while Pendentes > 0 do
+    local Inicio = os.clock()
+
+    while Pendentes > 0 and os.clock() - Inicio < Components.Limite do
         task.wait(0.05)
     end
 end
@@ -1566,6 +1544,29 @@ function Sidebar.Criar(Janela, Conteudo, Raio)
 end
 
 
+-- // Tabs
+local Vazio = {}
+
+setmetatable(Vazio, {
+    __index = function()
+        return function()
+            return Vazio
+        end
+    end
+})
+
+local TabsAusente = {
+    Lista = {},
+    AlturaCabecalho = 40,
+    Criar = function() end,
+    Destruir = function() end,
+    Selecionar = function() end,
+    Obter = function() return nil end,
+    Adicionar = function() return Vazio end
+}
+
+local Tabs = TabsAusente
+
 -- // Librarys
 local Librarys = {
     Window = nil,
@@ -1589,14 +1590,15 @@ local Librarys = {
         "GetTab",
         "SelectTab",
         "TranslateGame"
-    }
+    },
+    Seguro = { CreateTab = true }
 }
 
 function Librarys.Existe()
     local Janela = Librarys.Window
 
     if not Janela or Janela.Destroyed then
-        Notifications.Report("Window missing", "call CreateWindow first")
+        Log.Report("Window missing")
         return nil
     end
 
@@ -1608,7 +1610,7 @@ for _, Metodo in ipairs(Librarys.Forward) do
         local Janela = Librarys.Existe()
 
         if not Janela then
-            return nil
+            return Librarys.Seguro[Metodo] and Vazio or nil
         end
 
         return Janela[Metodo](Janela, ...)
@@ -1630,29 +1632,6 @@ end
 function Librarys.Translate(Primeiro, Segundo)
     return Components.Locale.Translate(tostring(rawequal(Primeiro, Librarys) and Segundo or Primeiro))
 end
-
--- // Tabs
-local Vazio = {}
-
-setmetatable(Vazio, {
-    __index = function()
-        return function()
-            return Vazio
-        end
-    end
-})
-
-local TabsAusente = {
-    Lista = {},
-    AlturaCabecalho = 40,
-    Criar = function() end,
-    Destruir = function() end,
-    Selecionar = function() end,
-    Obter = function() return nil end,
-    Adicionar = function() return Vazio end
-}
-
-local Tabs = TabsAusente
 
 -- // Save
 local Save = {
@@ -1817,7 +1796,7 @@ function Save.Flush()
 end
 
 -- // Features
-local Report = Notifications.Report
+local Report = Log.Report
 local env = Runtime.Env
 
 local Features = {
@@ -2176,7 +2155,7 @@ function Features:_AutoLoad(added)
         local outcomes = self:_LoadJobs(jobs, nil, true)
         for _, outcome in ipairs(outcomes) do
             if not outcome.Success then
-                warn("[Ecohub] Feature failed: " .. tostring(outcome.Name) .. ": " .. tostring(outcome.Error))
+                Report("Feature failed")
             end
         end
     end)
@@ -2518,14 +2497,14 @@ end
 function Features:_Audit(job, before)
     local window = self.Window
     if window.Destroyed or Librarys.Window ~= window then
-        warn("[Ecohub] " .. tostring(job.Name) .. " replaced or destroyed the window while loading")
+        Report("Window replaced")
         return
     end
     local after = self:_Count()
     for owner, count in pairs(before) do
         local left = after[owner] or 0
         if owner ~= job.Key and left < count then
-            warn("[Ecohub] " .. tostring(job.Name) .. " removed " .. tostring(count - left) .. " element(s) of " .. tostring(owner))
+            Report("Elements removed")
         end
     end
 end
@@ -2923,7 +2902,7 @@ local Ecohub = {
     Locale = Components.Locale,
     GetIcon = Icons.Obter,
     CreateIcon = Util.Icon,
-    Report = Notifications.Report,
+    Report = Log.Report,
     GameConexao = nil
 }
 
@@ -2940,11 +2919,23 @@ function Ecohub:CreateTab(Options)
     local TabName = tostring(Options.tab or Options.Tab or Options.Name or Options.Title or "Tab")
     local SectionName = tostring(Options.section or Options.Section or "Main")
 
-    return Tabs.Adicionar(SectionName, TabName, Options.icon or Options.Icon, Options.OnSelect, Options.layout or Options.Layout)
+    return Ecohub.NovaAba(SectionName, TabName, Options.icon or Options.Icon, Options.OnSelect, Options.layout or Options.Layout)
+end
+
+function Ecohub.NovaAba(SectionName, TabName, IconName, OnSelect, Layout)
+    local Criou, Tab = pcall(Tabs.Adicionar, SectionName, TabName, IconName, OnSelect, Layout)
+
+    if Criou and Tab then
+        return Tab
+    end
+
+    Log.Report("Tab failed")
+
+    return Vazio
 end
 
 function Ecohub:AddTab(SectionName, TabName, IconName, OnSelect, Layout)
-    return Tabs.Adicionar(SectionName, TabName, IconName, OnSelect, Layout)
+    return Ecohub.NovaAba(SectionName, TabName, IconName, OnSelect, Layout)
 end
 
 function Ecohub:GetTab(Key)
@@ -2973,7 +2964,7 @@ function Ecohub:SetElementsSource(Url)
     local Parsed = Source.Parse(Url)
 
     if not Parsed then
-        Notifications.Report("Invalid source", "elements source: " .. tostring(Url))
+        Log.Report("Invalid source")
         return false
     end
 
@@ -3068,12 +3059,7 @@ function Ecohub:Configure(Options)
     end
 end
 
-function Ecohub:Notify(Options)
-    if type(Options) ~= "table" then
-        Options = { Description = tostring(Options) }
-    end
-
-    Notifications.Send(Options)
+function Ecohub:Notify()
 end
 
 function Ecohub:Toggle()
@@ -3156,7 +3142,7 @@ function Ecohub.Registrar()
 
     local Env = Runtime.Env
 
-    Env.Notify = Notifications.Send
+    Env.Notify = Log.Notify
     Env.EcoHubPanel = Ecohub
     Env.EcoHubElements = Ecohub.Elements
     Env.EcoHubLibrary = Librarys
@@ -3207,7 +3193,7 @@ function Ecohub:Destroy()
         Env.Windows = nil
     end
 
-    if rawequal(Env.Notify, Notifications.Send) then
+    if rawequal(Env.Notify, Log.Notify) then
         Env.Notify = nil
     end
 
@@ -3312,7 +3298,7 @@ function Ecohub.Criar(Options)
     Features:Warm()
 
     if Icons.Erro then
-        Notifications.Report("Icons failed", Icons.Erro)
+        Log.Report("Icons failed")
     end
 
     return Ecohub
