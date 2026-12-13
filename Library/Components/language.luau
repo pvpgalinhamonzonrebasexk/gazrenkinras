@@ -16,6 +16,16 @@ local Locale = {
     Version = 0,
     States = {},
     Custom = {},
+    Keep = { ["ecohub"] = true, ["eco hub"] = true },
+    Builtin = {
+        pt = {
+            ["panel"] = "Painel",
+            ["close ecohub?"] = "Deseja fechar o Ecohub?",
+            ["the panel will be removed from the screen. to open it again, run the script again."] = "O painel será removido da tela. Para abri-lo de novo, execute o script outra vez.",
+            ["cancel"] = "Cancelar",
+            ["confirm"] = "Confirmar"
+        }
+    },
     Records = setmetatable({}, { __mode = "k" }),
     Roots = setmetatable({}, { __mode = "k" }),
     Listeners = {},
@@ -199,7 +209,7 @@ function Locale.State(Lang)
 end
 
 function Locale.IsActive()
-    return Locale.GetLang() ~= "en"
+    return Locale.Lang ~= nil or Locale.GetLang() ~= "en"
 end
 
 function Locale.Resolve(State, Text, Lang)
@@ -335,7 +345,11 @@ function Locale.Translate(Text)
 
     local Lang = Locale.GetLang()
 
-    if Lang == "en" or (not string.find(Text, "%a") and not string.find(Text, Locale.Wide)) then
+    if not Locale.IsActive() or (not string.find(Text, "%a") and not string.find(Text, Locale.Wide)) then
+        return Text
+    end
+
+    if Locale.Keep[string.lower(Text)] then
         return Text
     end
 
@@ -355,6 +369,12 @@ function Locale.Translate(Text)
             State.Cache[Text] = Result
             return Result
         end
+    end
+
+    local Fixed = Locale.Builtin[Lang] and Locale.Builtin[Lang][string.lower(Text)]
+
+    if Fixed then
+        return Locale.Adapt(Text, Fixed)
     end
 
     if string.find(Text, "<", 1, true) and string.find(Text, ">", 1, true) then
@@ -460,7 +480,14 @@ function Locale.Bind(Instance, Property, Transform)
         Locale.Records[Instance] = Records
     end
 
-    if Records[Property] then
+    local Existing = Records[Property]
+
+    if Existing then
+        if Transform and not Existing.Transform then
+            Existing.Transform = Transform
+            Locale.Paint(Instance, Property, Existing)
+        end
+
         return
     end
 

@@ -27,7 +27,6 @@ local Registry = {
         WatchDelay = 15,
         MaxParallel = 4
     },
-    Defaults = { "Button", "Checkbox", "Toggle", "Slider", "Paragraph", "Dropdown", "ColorPicker", "Hologram" },
     Aliases = { toggle = "checkbox", colorpick = "colorpicker" }
 }
 
@@ -58,6 +57,7 @@ function Registry.new()
     self.Files = {}
     self.Attempts = {}
     self.Active = 0
+    self.Fetching = 0
     self.Watching = false
     self.Panel = nil
     self.Destroyed = false
@@ -128,15 +128,49 @@ function Registry:_List()
     return Names
 end
 
+function Registry:_Candidates(Name)
+    local Key = Registry.ResolveKey(Name)
+    local Names = {}
+
+    local function Add(Value)
+        local File = string.upper(string.sub(Value, 1, 1)) .. string.sub(Value, 2)
+
+        if not table.find(Names, File) then
+            table.insert(Names, File)
+        end
+    end
+
+    Add(tostring(Name))
+
+    for Alias, Target in pairs(Registry.Aliases) do
+        if Target == Key then
+            Add(Alias)
+        end
+    end
+
+    return Names
+end
+
+function Registry:_Demand(Name)
+    self.Fetching = self.Fetching + 1
+
+    task.spawn(function()
+        pcall(self._LoadRound, self, self:_Candidates(Name), true)
+        self.Fetching = self.Fetching - 1
+    end)
+end
+
 function Registry:Enqueue(Key, Element, Options)
     local Queue = self.Pending[Key]
 
     if not Queue then
         Queue = {}
         self.Pending[Key] = Queue
+        table.insert(Queue, { Element = Element, Options = Options })
+        self:_Demand(Element.Type)
+    else
+        table.insert(Queue, { Element = Element, Options = Options })
     end
-
-    table.insert(Queue, { Element = Element, Options = Options })
 
     if self.Active == 0 then
         self:_Watch()
@@ -339,13 +373,7 @@ function Registry:_ListFiles(Names)
         end
     end
 
-    local Files = {}
-
-    for _, Name in ipairs(Registry.Defaults) do
-        table.insert(Files, Name)
-    end
-
-    return Files, true
+    return {}, true
 end
 
 function Registry:_WarnPending()
@@ -396,10 +424,12 @@ function Registry:_PendingNames()
 
     for _, Queue in pairs(self.Pending) do
         for _, Job in ipairs(Queue) do
-            local Name = tostring(Job.Element.Type)
-
-            if not Job.Element.Destroyed and not table.find(Names, Name) then
-                table.insert(Names, Name)
+            if not Job.Element.Destroyed then
+                for _, Name in ipairs(self:_Candidates(Job.Element.Type)) do
+                    if not table.find(Names, Name) then
+                        table.insert(Names, Name)
+                    end
+                end
             end
         end
     end
@@ -478,6 +508,10 @@ function Registry:_Load(Names, Force, Quiet)
             if Optional and not self.Destroyed then
                 Files, Optional = self:_ListFiles(Names)
             end
+        end
+
+        while self.Fetching > 0 and not self.Destroyed do
+            task.wait(0.1)
         end
 
         if not self.Destroyed and self:_HasPending() then
