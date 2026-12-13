@@ -21,22 +21,20 @@ local Tabs = {
     OrdemLateral = 0,
     Ativa = nil,
     Conexoes = {},
-    Migas = nil,
-    Itens = nil,
     Paginas = nil,
     Cabecalho = nil,
     AlturaCabecalho = 40,
     Altura = 34,
-    Preenchimento = 0.3,
-    Hover = 0.85,
     Lacuna = 8,
     LarguraMinima = 170,
     EspacoElementos = 2,
     Animacao = Util.Info,
-    Transicao = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-    Aperto = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-    Soltar = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-    Pulo = TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+    Transicao = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+    Aperto = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    Soltar = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+    Linha = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+    LarguraLinha = 3,
+    AlturaLinha = 16
 }
 
 function Tabs.Layout(Valor)
@@ -68,7 +66,6 @@ function Tabs.Criar(Conteudo)
     Tabs.LateraisPorNome = {}
     Tabs.OrdemLateral = 0
     Tabs.Conexoes = {}
-    Tabs.Migas = nil
 
     for Indice = #Tabs.Lista, 1, -1 do
         Tabs.Lista[Indice] = nil
@@ -87,58 +84,7 @@ function Tabs.Criar(Conteudo)
         BackgroundTransparency = 1
     }, Conteudo)
 
-    Tabs.Itens = Util.Create("Frame", {
-        Name = "Breadcrumb",
-        Position = UDim2.fromOffset(14, 0),
-        Size = UDim2.new(1, -118, 1, 0),
-        BackgroundTransparency = 1,
-        ClipsDescendants = true
-    }, Tabs.Cabecalho)
-    Util.List(Tabs.Itens, 4, {
-        FillDirection = Enum.FillDirection.Horizontal,
-        VerticalAlignment = Enum.VerticalAlignment.Center
-    })
-
     Sidebar.Ouvir(Tabs.Recolher)
-end
-
-function Tabs.Migalhas(Itens)
-    if type(Itens) ~= "table" then
-        return
-    end
-
-    Tabs.Migas = Itens
-
-    for _, Filho in ipairs(Tabs.Itens:GetChildren()) do
-        if Filho:IsA("GuiObject") then
-            Filho:Destroy()
-        end
-    end
-
-    local Total = #Itens
-
-    for Indice, Texto in ipairs(Itens) do
-        local Ultimo = Indice == Total
-
-        local Item = Util.Create("TextLabel", {
-            Name = "Item" .. Indice,
-            AutomaticSize = Enum.AutomaticSize.X,
-            Size = UDim2.new(0, 0, 0, 20),
-            BackgroundTransparency = 1,
-            Text = tostring(Texto),
-            TextSize = 14,
-            Font = Ultimo and Enum.Font.SourceSansBold or Enum.Font.SourceSans,
-            TextColor3 = Ultimo and Themes.Name or Themes.Inactive,
-            LayoutOrder = Indice * 2 - 1
-        }, Tabs.Itens)
-        Locale.Bind(Item, "Text")
-
-        if not Ultimo then
-            local Separador = Util.Icon(Tabs.Itens, "chevron-right", 14, Themes.Dim)
-            Separador.Name = "Sep" .. Indice
-            Separador.LayoutOrder = Indice * 2
-        end
-    end
 end
 
 function Tabs.AlturaLateral(Lateral)
@@ -359,12 +305,12 @@ function Tabs.CriarSecao(Tab, Nome)
     }, Tab.Left)
     Section.Frame:SetAttribute("NoTheme", true)
     Util.Corner(Section.Frame, 8)
-    Util.Padding(Section.Frame, 8, 8, 8, 8)
+    Util.Padding(Section.Frame, 6, 8, 8, 8)
     Util.List(Section.Frame, 6)
 
     local Cabecalho = Util.Create("Frame", {
         Name = "Header",
-        Size = UDim2.new(1, 0, 0, 16),
+        Size = UDim2.new(1, 0, 0, 24),
         BackgroundTransparency = 1,
         LayoutOrder = 0
     }, Section.Frame)
@@ -412,18 +358,19 @@ function Tabs.CriarAba(Lateral, Tab)
 
     local Escala = Util.Create("UIScale", { Scale = 1 }, Botao)
 
-    local Borda = Util.Create("UIStroke", {
-        Color = Themes.BorderHover,
-        Thickness = 1,
-        Transparency = 1,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    local Linha = Util.Create("Frame", {
+        Name = "Line",
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 0, 0.5, 0),
+        Size = UDim2.fromOffset(Tabs.LarguraLinha, 0),
+        BackgroundColor3 = Themes.TabActive,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0
     }, Botao)
 
     local Icone = Util.Icon(Botao, Tab.IconName, 16, Themes.TabInactive)
     Icone.AnchorPoint = Vector2.new(0.5, 0.5)
     Icone.Position = UDim2.new(0, 18, 0.5, 0)
-
-    local EscalaIcone = Util.Create("UIScale", { Scale = 1 }, Icone)
 
     local Rotulo = Util.Create("TextLabel", {
         Name = "Text",
@@ -492,11 +439,10 @@ function Tabs.CriarAba(Lateral, Tab)
     Scroll.Aplicar(Rolagem)
 
     Tab.Button = Botao
-    Tab.Stroke = Borda
+    Tab.Line = Linha
     Tab.Icon = Icone
     Tab.Label = Rotulo
     Tab.Scale = Escala
-    Tab.IconScale = EscalaIcone
     Tab.Page = Pagina
     Tab.Scroll = Rolagem
     Tab.Columns = Colunas
@@ -505,14 +451,20 @@ function Tabs.CriarAba(Lateral, Tab)
 
     function Tab:Style()
         local Ativa = Tabs.Ativa == self
-        local Cor = Ativa and Themes.TabActive or Themes.TabInactive
+        local Cor = Themes.TabInactive
 
-        self.Label.Font = Ativa and Enum.Font.SourceSansSemibold or Enum.Font.SourceSans
+        if Ativa then
+            Cor = Themes.TabActive
+        elseif self.Passando or self.Pressionado then
+            Cor = Themes.TabHover
+        end
 
-        Util.Tween(self.Button, Tabs.Transicao, { BackgroundTransparency = Ativa and Tabs.Preenchimento or 1 })
         Util.Tween(self.Label, Tabs.Transicao, { TextColor3 = Cor })
         Util.Tween(self.Icon, Tabs.Transicao, { ImageColor3 = Cor })
-        Util.Tween(self.Stroke, Tabs.Transicao, { Transparency = Ativa and 0.55 or 1 })
+        Util.Tween(self.Line, Tabs.Linha, {
+            Size = UDim2.fromOffset(Tabs.LarguraLinha, Ativa and Tabs.AlturaLinha or 0),
+            BackgroundTransparency = Ativa and 0 or 1
+        })
     end
 
     function Tab:SetIcon(Name)
@@ -525,14 +477,7 @@ function Tabs.CriarAba(Lateral, Tab)
         end
     end
 
-    function Tab:Pop()
-        self.IconScale.Scale = 0.65
-        Util.Tween(self.IconScale, Tabs.Pulo, { Scale = 1 })
-        self.Button.BackgroundTransparency = 0.05
-    end
-
     function Tab:Select()
-        self:Pop()
         Tabs.Selecionar(self)
         self:Style()
     end
@@ -589,21 +534,21 @@ function Tabs.CriarAba(Lateral, Tab)
         Tab:Arrange()
     end)
 
-    local Pressionado = false
-
     local function Soltar()
-        if not Pressionado then
+        if not Tab.Pressionado then
             return
         end
 
-        Pressionado = false
+        Tab.Pressionado = false
         Util.Tween(Escala, Tabs.Soltar, { Scale = 1 })
+        Tab:Style()
     end
 
     Botao.InputBegan:Connect(function(Input)
         if Util.IsPress(Input) then
-            Pressionado = true
-            Util.Tween(Escala, Tabs.Aperto, { Scale = 0.94 })
+            Tab.Pressionado = true
+            Util.Tween(Escala, Tabs.Aperto, { Scale = 0.97 })
+            Tab:Style()
         end
     end)
 
@@ -624,17 +569,18 @@ function Tabs.CriarAba(Lateral, Tab)
     end)
 
     Botao.MouseEnter:Connect(function()
-        if IsTouch or Tabs.Ativa == Tab then
+        if IsTouch then
             return
         end
 
-        Util.Tween(Botao, Tabs.Transicao, { BackgroundTransparency = Tabs.Hover })
-        Util.Tween(Rotulo, Tabs.Transicao, { TextColor3 = Themes.TabHover })
-        Util.Tween(Icone, Tabs.Transicao, { ImageColor3 = Themes.TabHover })
+        Tab.Passando = true
+        Tab:Style()
     end)
 
     Botao.MouseLeave:Connect(function()
-        Soltar()
+        Tab.Passando = false
+        Tab.Pressionado = false
+        Util.Tween(Escala, Tabs.Soltar, { Scale = 1 })
         Tab:Style()
     end)
 end
@@ -724,8 +670,6 @@ function Tabs.Selecionar(Tab)
     if Tab.Style then
         Tab:Style()
     end
-
-    Tabs.Migalhas({ Tab.Section.Name, Tab.Name })
 
     if type(Tab.OnSelect) == "function" then
         pcall(Tab.OnSelect, Tab)
