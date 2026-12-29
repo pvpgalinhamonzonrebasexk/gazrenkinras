@@ -134,13 +134,11 @@ local Traducoes = {
     ["join job id"] = "Entrar no Job ID",
     ["joins the server typed above"] = "Entra no servidor digitado acima",
     ["job id"] = "Job ID",
-    ["paste the job id of a server"] = "Cole o Job ID de um servidor",
     ["auto save"] = "Salvamento automático",
     ["saves every element automatically"] = "Salva todos os elementos automaticamente",
     ["config"] = "Configuração",
     ["saved settings of this game"] = "Configurações salvas deste jogo",
     ["config name"] = "Nome da configuração",
-    ["name of the new config"] = "Nome da nova configuração",
     ["my config"] = "Minha configuração",
     ["create config"] = "Criar configuração",
     ["creates a config with the current values"] = "Cria uma configuração com os valores atuais",
@@ -151,6 +149,7 @@ local Traducoes = {
     ["delete config"] = "Apagar configuração",
     ["deletes the selected config"] = "Apaga a configuração selecionada",
     ["teleport failed"] = "Falha ao teleportar",
+    ["invalid minimize key"] = "Tecla de minimizar inválida",
     ["no server found"] = "Nenhum servidor encontrado",
     ["job id copied"] = "Job ID copiado",
     ["clipboard not supported"] = "Área de transferência não suportada",
@@ -400,10 +399,18 @@ function Temas.Listar()
 end
 
 -- // Tecla
-local Tecla = {
-    Nomes = { "RightShift", "RightControl", "LeftControl", "LeftAlt", "Insert", "Home", "End" }
-}
+local Tecla = {}
 
+-- Nome da tecla -> KeyCode (nil se nao existir)
+function Tecla.Item(Nome)
+    local Sucesso, Codigo = pcall(function()
+        return Enum.KeyCode[Nome]
+    end)
+
+    return Sucesso and Codigo or nil
+end
+
+-- Aplica a tecla de minimizar na janela
 function Tecla.Aplicar(Nome)
     local Sucesso, Codigo = pcall(function()
         return Enum.KeyCode[Nome]
@@ -1138,7 +1145,8 @@ function Settings.Resetar()
     Controles.Tema:Set("Default")
     Controles.Idioma:Set("Auto")
     Controles.Traducao:Set(false)
-    Controles.Tecla:Set("RightShift")
+    Controles.Tecla:SetKey(Tecla.Item("RightShift"))
+    Settings.Mudar("Tecla", "RightShift")
 end
 
 -- Atualiza a lista do dropdown de configs
@@ -1261,7 +1269,6 @@ function Settings.CriarServidor(Aba)
 
     Settings.Controles.JobId = Secao:CreateInput({
         title = "Job ID",
-        description = "Paste the Job ID of a server",
         placeholder = "Job ID",
         maxLength = 64
     })
@@ -1354,7 +1361,6 @@ function Settings.CriarSalvar(Aba)
 
     Settings.Controles.NomeConfig = Secao:CreateInput({
         title = "Config name",
-        description = "Name of the new config",
         placeholder = "My config",
         maxLength = 32
     })
@@ -1387,19 +1393,22 @@ end
 -- Section Panel: tecla de minimizar, descarregar e resetar
 function Settings.CriarPainel(Aba)
     local Secao = Aba:CreateSection("Panel")
-    local Teclas = { table.unpack(Tecla.Nomes) }
 
-    if not table.find(Teclas, Settings.Atual.Tecla) then
-        table.insert(Teclas, Settings.Atual.Tecla)
-    end
-
-    Settings.Controles.Tecla = Secao:CreateDropdown({
+    -- Keybind: clica, aperta a tecla e pronto (Esc remove)
+    Settings.Controles.Tecla = Secao:CreateKeyBind({
         title = "Minimize key",
         description = "Shows and hides the panel",
-        values = Teclas,
-        default = Settings.Atual.Tecla,
-        callback = function(Valor)
-            Settings.Mudar("Tecla", Valor)
+        mode = "Press",
+        key = Tecla.Item(Settings.Atual.Tecla) or Tecla.Item("RightShift"),
+        onChanged = function(Item)
+            -- So aceita tecla de teclado/controle (nada de mouse ou roda)
+            if typeof(Item) == "EnumItem" and Item.EnumType == Enum.KeyCode then
+                Settings.Mudar("Tecla", Item.Name)
+                return
+            end
+
+            Aviso("Invalid minimize key")
+            Settings.Controles.Tecla:SetKey(Tecla.Item(Settings.Atual.Tecla))
         end
     })
 

@@ -201,18 +201,16 @@ Elements.Register("Input", function(section, options)
     local MOBILE = userInputService.TouchEnabled and not userInputService.KeyboardEnabled
 
     local fontBold = FONT_BOLD or Enum.Font.GothamBold
-    local fontRegular = FONT or Enum.Font.Gotham
     local fontMedium = Enum.Font.GothamMedium
 
     -- Tamanhos (um pouco maiores no celular)
     local K = {
         TITLE = MOBILE and 15 or 14,
-        DESC = MOBILE and 13 or 12,
         TEXT = MOBILE and 14 or 13,
-        BOX_H = MOBILE and 34 or 30,
-        GAP = 4,
+        BOX_H = MOBILE and 34 or 28,
+        BOX_W = tonumber(opt("width", "Width")) or (MOBILE and 140 or 160),
+        GAP = 10,
         PAD = 2,
-        MIN_H = 4,
     }
 
     -- Estado do elemento
@@ -330,101 +328,40 @@ Elements.Register("Input", function(section, options)
 
     -- // UI
     data.title = tostring(opt("title", "Title", "Name") or "")
-    data.description = tostring(opt("description", "Description", "content", "Content") or "")
 
+    -- Linha única: título na esquerda, barra na direita
     U.container = new("Frame", {
         Name = (data.title ~= "" and data.title or "Input") .. "_Input",
-        Size = UDim2.new(1, 0, 0, K.MIN_H),
+        Size = UDim2.new(1, 0, 0, K.BOX_H + (K.PAD * 2)),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
     }, section.frame)
 
-    U.containerLayout = new("UIListLayout", {
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Padding = UDim.new(0, 0),
-    }, U.container)
-
-    U.body = new("Frame", {
-        Name = "Body",
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-    }, U.container)
-
-    new("UIListLayout", {
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Padding = UDim.new(0, K.GAP),
-    }, U.body)
-
-    new("UIPadding", {
-        PaddingTop = UDim.new(0, K.PAD),
-        PaddingBottom = UDim.new(0, K.PAD),
-        PaddingLeft = UDim.new(0, K.PAD),
-        PaddingRight = UDim.new(0, K.PAD),
-    }, U.body)
-
-    -- Cabeçalho (título + descrição)
-    U.header = new("Frame", {
-        Name = "Header",
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        LayoutOrder = 1,
-    }, U.body)
-
-    new("UIListLayout", {
-        SortOrder = Enum.SortOrder.LayoutOrder,
-        Padding = UDim.new(0, 2),
-    }, U.header)
-
-    -- Cria um label de texto com quebra automática
-    local function makeLabel(props)
-        local base = {
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Size = UDim2.new(1, 0, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            TextYAlignment = Enum.TextYAlignment.Top,
-            TextWrapped = true,
-            Font = fontMedium,
-            TextSize = K.TEXT,
-            TextColor3 = Colors.Active,
-        }
-
-        for key, value in pairs(props) do
-            base[key] = value
-        end
-
-        return new("TextLabel", base, U.header)
-    end
-
-    U.title = makeLabel({
+    U.title = new("TextLabel", {
         Name = "Title",
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, K.PAD, 0.5, 0),
+        Size = UDim2.new(1, -(K.BOX_W + K.GAP + K.PAD), 1, 0),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
         Text = data.title,
-        TextSize = K.TITLE,
         Font = fontBold,
-        LayoutOrder = 1,
-    })
-
-    U.desc = makeLabel({
-        Name = "Description",
-        Text = data.description,
-        TextSize = K.DESC,
-        Font = fontRegular,
-        LayoutOrder = 2,
-    })
+        TextSize = K.TITLE,
+        TextColor3 = Colors.Active,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    }, U.container)
 
     -- Caixa do input
     U.box = new("Frame", {
         Name = "Box",
-        Size = UDim2.new(1, 0, 0, K.BOX_H),
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -K.PAD, 0.5, 0),
+        Size = UDim2.new(0, K.BOX_W, 0, K.BOX_H),
         BackgroundColor3 = Colors.Palette,
         BorderSizePixel = 0,
-        LayoutOrder = 2,
-    }, U.body)
+    }, U.container)
 
     new("UICorner", { CornerRadius = UDim.new(0, 6) }, U.box)
 
@@ -456,30 +393,16 @@ Elements.Register("Input", function(section, options)
         PaddingRight = UDim.new(0, 10),
     }, U.input)
 
-    -- Atualiza o tamanho do container conforme o conteúdo
-    local function resize()
-        if S.destroyed then
-            return
-        end
-
-        local height = math.max(U.containerLayout.AbsoluteContentSize.Y, K.MIN_H)
-
-        if U.container.Size.Y.Offset ~= height then
-            U.container.Size = UDim2.new(1, 0, 0, height)
-        end
-    end
-
-    -- Mostra/esconde título e descrição conforme tiver texto
+    -- Sem título: a barra ocupa a linha toda
     local function layout()
         if S.destroyed then
             return
         end
 
-        U.title.Visible = data.title ~= ""
-        U.desc.Visible = data.description ~= ""
-        U.header.Visible = data.title ~= "" or data.description ~= ""
+        local hasTitle = data.title ~= ""
 
-        resize()
+        U.title.Visible = hasTitle
+        U.box.Size = hasTitle and UDim2.new(0, K.BOX_W, 0, K.BOX_H) or UDim2.new(1, -(K.PAD * 2), 0, K.BOX_H)
     end
 
     -- Cor da borda de acordo com o estado (foco/hover/normal)
@@ -510,7 +433,6 @@ Elements.Register("Input", function(section, options)
     -- Aplica as cores do tema
     local function applyTheme()
         U.title.TextColor3 = Colors.Active
-        U.desc.TextColor3 = Colors.Inactive
         U.box.BackgroundColor3 = Colors.Palette
         U.input.TextColor3 = Colors.Active
         U.input.PlaceholderColor3 = Colors.Dim
@@ -522,7 +444,6 @@ Elements.Register("Input", function(section, options)
         local transparency = S.disabled and 0.5 or 0
 
         U.title.TextTransparency = transparency
-        U.desc.TextTransparency = transparency
         U.input.TextTransparency = transparency
         U.input.TextEditable = not S.disabled
 
@@ -598,8 +519,6 @@ Elements.Register("Input", function(section, options)
         S.hovered = false
         applyStroke(true)
     end)
-
-    connections[#connections + 1] = U.containerLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(resize)
 
     -- // Init
     do
@@ -680,22 +599,8 @@ Elements.Register("Input", function(section, options)
         layout()
     end
 
-    function data:SetDescription(value)
-        if S.destroyed then
-            return
-        end
-
-        data.description = tostring(value or "")
-        U.desc.Text = data.description
-        layout()
-    end
-
     function data:GetTitle()
         return data.title
-    end
-
-    function data:GetDescription()
-        return data.description
     end
 
     function data:SetPlaceholder(value)
@@ -771,10 +676,6 @@ Elements.Register("Input", function(section, options)
 
         if fields.title ~= nil then
             data:SetTitle(fields.title)
-        end
-
-        if fields.description ~= nil then
-            data:SetDescription(fields.description)
         end
 
         if fields.placeholder ~= nil then
