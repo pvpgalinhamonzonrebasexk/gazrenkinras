@@ -1481,6 +1481,7 @@ function Sidebar.Criar(Janela, Conteudo, Raio)
     Lista.Parent = Barra
 
     local Espaco = Instance.new("UIPadding")
+    Espaco.PaddingTop = UDim.new(0, 8)
     Espaco.PaddingLeft = UDim.new(0, 10)
     Espaco.PaddingRight = UDim.new(0, 10)
     Espaco.PaddingBottom = UDim.new(0, 10)
@@ -3185,6 +3186,7 @@ function Ecohub.Criar(Options)
         Sidebar = Sidebar,
         Scroll = Scroll,
         Icons = Icons,
+        Save = Save,
         GetWindow = function() return Librarys.Window end,
         GetElements = function() return Components.Elements end
     })

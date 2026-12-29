@@ -90,6 +90,7 @@ function Tabs.Criar(Conteudo)
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd
     }, Tabs.Cabecalho)
+    Locale.Bind(Tabs.Titulo, "Text")
 
     Tabs.Paginas = Util.Create("Frame", {
         Name = "Paginas",
@@ -102,7 +103,7 @@ function Tabs.Criar(Conteudo)
 end
 
 function Tabs.Topo(Tab)
-    Tabs.Titulo.Text = Tab.Label.Text
+    Tabs.Titulo.Text = Tab.Name
     Tabs.Icone.Image = Tab.Icon.Image
     Tabs.Icone.Visible = true
 end
@@ -434,12 +435,6 @@ function Tabs.CriarAba(Lateral, Tab)
     Tab.Scale = Escala
     Tab.Page = Pagina
     Tab.Scroll = Rolagem
-
-    Rotulo:GetPropertyChangedSignal("Text"):Connect(function()
-        if Tabs.Ativa == Tab then
-            Tabs.Topo(Tab)
-        end
-    end)
 
     function Tab:Style()
         local Ativa = Tabs.Ativa == self

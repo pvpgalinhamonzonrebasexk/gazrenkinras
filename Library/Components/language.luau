@@ -8,6 +8,7 @@ local Context = ...
 
 local Util = Context.Util
 local Http = Context.Http
+local Save = Context.Save
 
 -- // Locale
 local Locale = {
@@ -23,7 +24,8 @@ local Locale = {
             ["close ecohub?"] = "Deseja fechar o Ecohub?",
             ["the panel will be removed from the screen. to open it again, run the script again."] = "O painel será removido da tela. Para abri-lo de novo, execute o script outra vez.",
             ["cancel"] = "Cancelar",
-            ["confirm"] = "Confirmar"
+            ["confirm"] = "Confirmar",
+            ["settings"] = "Configurações"
         }
     },
     Records = setmetatable({}, { __mode = "k" }),
@@ -684,14 +686,22 @@ function Machine.Trim(Text)
 end
 
 function Machine.Template(Text)
-    local Numbers = {}
+    local Tokens = {}
 
-    local Template = string.gsub(Text, "%d+", function(Number)
-        Numbers[#Numbers + 1] = Number
-        return "{" .. #Numbers .. "}"
+    local function Hold(Token)
+        Tokens[#Tokens + 1] = Token
+        return "{" .. #Tokens .. "}"
+    end
+
+    local Template = string.gsub(Text, "[%w_]+", function(Word)
+        if string.find(Word, "_", 1, true) then
+            return Hold(Word)
+        end
+
+        return (string.gsub(Word, "%d+", Hold))
     end)
 
-    return Template, Numbers
+    return Template, Tokens
 end
 
 function Machine.Restore(Text, Numbers)
@@ -860,15 +870,38 @@ function Machine.Recover()
     end)
 end
 
-function Machine.Store(Lang, Key, Result)
+function Machine.Bucket(Lang)
     local Bucket = Machine.Cache[Lang]
 
-    if type(Bucket) ~= "table" then
-        Bucket = {}
-        Machine.Cache[Lang] = Bucket
+    if Bucket then
+        return Bucket
     end
 
+    Bucket = {}
+
+    if Save then
+        local Stored = Save.Get("Translations_" .. Lang)
+
+        if type(Stored) == "table" then
+            for Key, Value in pairs(Stored) do
+                Bucket[Key] = Value
+            end
+        end
+    end
+
+    Machine.Cache[Lang] = Bucket
+
+    return Bucket
+end
+
+function Machine.Store(Lang, Key, Result)
+    local Bucket = Machine.Bucket(Lang)
     Bucket[Key] = Result
+
+    if Save then
+        Save.Set("Translations_" .. Lang, Bucket)
+    end
+
     Machine.Schedule()
 end
 
@@ -956,6 +989,17 @@ function Machine.Solve(Job, Lang, Preset)
     return nil
 end
 
+function Machine.Finish(Job, Lang, Preset)
+    local Key, Value = Machine.Solve(Job, Lang, Preset)
+
+    if Key then
+        Machine.Queued[Job.Key] = nil
+        Machine.Store(Lang, Key, Value)
+    else
+        Machine.Fail(Job)
+    end
+end
+
 function Machine.Process(Jobs, Lang)
     local Results = nil
 
@@ -974,14 +1018,7 @@ function Machine.Process(Jobs, Lang)
     end
 
     for Index, Job in ipairs(Jobs) do
-        local Key, Value = Machine.Solve(Job, Lang, Results and Results[Index] or nil)
-
-        if Key then
-            Machine.Queued[Job.Key] = nil
-            Machine.Store(Lang, Key, Value)
-        else
-            Machine.Fail(Job)
-        end
+        task.spawn(Machine.Finish, Job, Lang, Results and Results[Index] or nil)
     end
 end
 
@@ -1055,20 +1092,17 @@ function Machine.Get(Text, Lang)
         return nil
     end
 
-    local Bucket = Machine.Cache[Lang]
+    local Bucket = Machine.Bucket(Lang)
+    local Hit = Bucket[Template]
 
-    if type(Bucket) == "table" then
-        local Hit = Bucket[Template]
+    if type(Hit) == "string" and Machine.Valid(Hit, #Numbers) then
+        return Lead .. Machine.Restore(Hit, Numbers) .. Tail
+    end
 
-        if type(Hit) == "string" and Machine.Valid(Hit, #Numbers) then
-            return Lead .. Machine.Restore(Hit, Numbers) .. Tail
-        end
+    local Exact = Bucket[Core]
 
-        local Exact = Bucket[Core]
-
-        if type(Exact) == "string" then
-            return Lead .. Exact .. Tail
-        end
+    if type(Exact) == "string" then
+        return Lead .. Exact .. Tail
     end
 
     Machine.Enqueue(Template, Lang, #Numbers, Core)
