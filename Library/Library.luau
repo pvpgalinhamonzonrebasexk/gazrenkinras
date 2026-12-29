@@ -545,37 +545,7 @@ function Components.Validar(Codigo)
         return nil, tostring(Erro), true
     end
 
-    return { Funcao = Funcao, Codigo = Codigo }
-end
-
-function Components.Arquivo(Campo)
-    return "Ecohub_" .. Campo .. ".txt"
-end
-
-function Components.Guardar(Campo, Codigo)
-    if type(writefile) == "function" then
-        pcall(writefile, Components.Arquivo(Campo), Codigo)
-    end
-end
-
-function Components.Recuperar(Campo)
-    if type(isfile) ~= "function" or type(readfile) ~= "function" then
-        return nil
-    end
-
-    local Existe, Presente = pcall(isfile, Components.Arquivo(Campo))
-
-    if not Existe or not Presente then
-        return nil
-    end
-
-    local Leu, Codigo = pcall(readfile, Components.Arquivo(Campo))
-
-    if not Leu or type(Codigo) ~= "string" then
-        return nil
-    end
-
-    return (Components.Validar(Codigo))
+    return { Funcao = Funcao }
 end
 
 function Components.Baixar(Nomes)
@@ -630,18 +600,7 @@ function Components.Ler(Campo, Nomes)
     local Pacote = Components.Baixar(Nomes)
 
     if Pacote then
-        local Resultado = Components.Executar(Pacote, Campo)
-
-        if Resultado then
-            Components.Guardar(Campo, Pacote.Codigo)
-            return Resultado
-        end
-    end
-
-    local Reserva = Components.Recuperar(Campo)
-
-    if Reserva then
-        return Components.Executar(Reserva, Campo)
+        return Components.Executar(Pacote, Campo)
     end
 
     return nil

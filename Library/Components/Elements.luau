@@ -34,6 +34,10 @@ Registry.__index = Registry
 
 local Config = Registry.Config
 
+function Registry.IsFrameless(Key)
+    return Key == "button" or Key == "hologram"
+end
+
 function Registry.ResolveKey(Name)
     local Key = string.lower(tostring(Name))
     return Registry.Aliases[Key] or Key
@@ -83,7 +87,7 @@ function Registry:_Register(Name, Builder, Meta)
     end
 
     local Key = Registry.ResolveKey(Name)
-    local Frameless = Key == "button"
+    local Frameless = Registry.IsFrameless(Key)
 
     if type(Meta) == "table" and Meta.Frameless ~= nil then
         Frameless = Meta.Frameless and true or false
@@ -546,10 +550,10 @@ end
 local Builder = {
     Info = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     MinHeight = 36,
-    FramePad = 4,
-    FrameSide = 2,
-    FramelessPad = 3,
-    FramelessSide = 2
+    FramePad = 6,
+    FrameSide = 10,
+    FramelessPad = 0,
+    FramelessSide = 0
 }
 
 function Builder.Create(Window, Section, Name, Options)
@@ -579,13 +583,14 @@ function Builder.Create(Window, Section, Name, Options)
         Name = Name,
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BackgroundColor3 = Themes.Field,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         LayoutOrder = Order or Section.Count,
         Visible = false
     }, Section.Holder or Section.Frame)
     Container:SetAttribute("NoTheme", true)
+    Util.Corner(Container, 8)
 
     local Constraint = Util.Create("UISizeConstraint", { MinSize = Vector2.new(0, Builder.MinHeight) }, Container)
     local Inset = Util.Create("UIPadding", { Name = "Inset" }, Container)
@@ -614,7 +619,7 @@ function Builder.Create(Window, Section, Name, Options)
         local Pad = Frameless and Builder.FramelessPad or Builder.FramePad
         local Side = Frameless and Builder.FramelessSide or Builder.FrameSide
 
-        Container.BackgroundTransparency = 1
+        Container.BackgroundTransparency = Frameless and 1 or 0
         Constraint.MinSize = Vector2.new(0, Frameless and 0 or Builder.MinHeight)
         Inset.PaddingTop = UDim.new(0, Pad)
         Inset.PaddingBottom = UDim.new(0, Pad)
@@ -762,7 +767,7 @@ function Builder.Create(Window, Section, Name, Options)
     if Entry then
         Core:Build(Entry, Options)
     else
-        ApplyFrame(Key == "button")
+        ApplyFrame(Registry.IsFrameless(Key))
         Elements:Enqueue(Key, Core, Options)
     end
 

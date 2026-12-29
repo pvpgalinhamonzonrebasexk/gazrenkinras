@@ -25,9 +25,7 @@ local Tabs = {
     Cabecalho = nil,
     AlturaCabecalho = 40,
     Altura = 34,
-    Lacuna = 8,
-    LarguraMinima = 170,
-    EspacoElementos = 2,
+    EspacoElementos = 6,
     Animacao = Util.Info,
     Transicao = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
     Aperto = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -38,14 +36,6 @@ local Tabs = {
     FundoAtivo = 0.35,
     FundoHover = 0.8
 }
-
-function Tabs.Layout(Valor)
-    if string.lower(tostring(Valor or "Default")) == "compact" then
-        return "Compact"
-    end
-
-    return "Default"
-end
 
 function Tabs.Cartao(Pai, Ordem)
     local Cartao = Util.Create("Frame", {
@@ -301,13 +291,11 @@ function Tabs.CriarSecao(Tab, Nome)
         Name = Nome,
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundColor3 = Themes.Field,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         LayoutOrder = #Tab.Sections + 1
-    }, Tab.Left)
+    }, Tab.Scroll)
     Section.Frame:SetAttribute("NoTheme", true)
-    Util.Corner(Section.Frame, 8)
-    Util.Padding(Section.Frame, 6, 8, 8, 8)
     Util.List(Section.Frame, 6)
 
     local Cabecalho = Util.Create("Frame", {
@@ -409,35 +397,6 @@ function Tabs.CriarAba(Lateral, Tab)
     Util.Padding(Rolagem, 4, 12, 12, 12)
     Util.List(Rolagem, 14)
 
-    local Colunas = Util.Create("Frame", {
-        Name = "Columns",
-        Size = UDim2.new(1, 0, 0, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        LayoutOrder = 1
-    }, Rolagem)
-    Util.List(Colunas, Tabs.Lacuna, {
-        FillDirection = Enum.FillDirection.Horizontal,
-        VerticalAlignment = Enum.VerticalAlignment.Top
-    })
-
-    local function CriarColuna(Nome, Ordem)
-        local Coluna = Util.Create("Frame", {
-            Name = Nome,
-            Size = UDim2.new(0.5, -Tabs.Lacuna / 2, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            LayoutOrder = Ordem
-        }, Colunas)
-        Util.List(Coluna, 14)
-        return Coluna
-    end
-
-    local Esquerda = CriarColuna("Left", 1)
-    local Direita = CriarColuna("Right", 2)
-
     Scroll.Aplicar(Rolagem)
 
     Tab.Button = Botao
@@ -447,9 +406,6 @@ function Tabs.CriarAba(Lateral, Tab)
     Tab.Scale = Escala
     Tab.Page = Pagina
     Tab.Scroll = Rolagem
-    Tab.Columns = Colunas
-    Tab.Left = Esquerda
-    Tab.Right = Direita
 
     function Tab:Style()
         local Ativa = Tabs.Ativa == self
@@ -488,36 +444,6 @@ function Tabs.CriarAba(Lateral, Tab)
         self:Style()
     end
 
-    function Tab:Arrange()
-        local Compacto = self.Layout == "Compact" or #self.Sections <= 1
-
-        if not Compacto then
-            local Largura = self.Scroll.AbsoluteSize.X
-
-            if Largura > 0 and (Largura - 24 - Tabs.Lacuna) / 2 < Tabs.LarguraMinima then
-                Compacto = true
-            end
-        end
-
-        self.Right.Visible = not Compacto
-        self.Left.Size = Compacto and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -Tabs.Lacuna / 2, 0, 0)
-
-        for Indice, Item in ipairs(self.Sections) do
-            local Alvo = (Compacto or Indice % 2 == 1) and self.Left or self.Right
-
-            Item.Frame.LayoutOrder = Indice
-
-            if Item.Frame.Parent ~= Alvo then
-                Item.Frame.Parent = Alvo
-            end
-        end
-    end
-
-    function Tab:SetLayout(Value)
-        self.Layout = Tabs.Layout(Value)
-        self:Arrange()
-    end
-
     function Tab:CreateSection(SectionName)
         SectionName = tostring(SectionName or "Section")
 
@@ -529,16 +455,11 @@ function Tabs.CriarAba(Lateral, Tab)
 
         local Nova = Tabs.CriarSecao(self, SectionName)
         table.insert(self.Sections, Nova)
-        self:Arrange()
 
         return Nova
     end
 
     Tab.AddSection = Tab.CreateSection
-
-    Rolagem:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-        Tab:Arrange()
-    end)
 
     local function Soltar()
         if not Tab.Pressionado then
@@ -591,7 +512,7 @@ function Tabs.CriarAba(Lateral, Tab)
     end)
 end
 
-function Tabs.Adicionar(SectionName, TabName, IconName, OnSelect, Layout)
+function Tabs.Adicionar(SectionName, TabName, IconName, OnSelect)
     SectionName = tostring(SectionName or "Main")
     TabName = tostring(TabName)
 
@@ -616,8 +537,7 @@ function Tabs.Adicionar(SectionName, TabName, IconName, OnSelect, Layout)
         Window = Context.GetWindow(),
         Sections = {},
         Elements = {},
-        OnSelect = OnSelect,
-        Layout = Tabs.Layout(Layout)
+        OnSelect = OnSelect
     }
 
     Tabs.CriarAba(Lateral, Tab)
