@@ -1009,7 +1009,7 @@ local Controles = {
     Espaco = 2,
     Margem = 10,
     Topo = 14,
-    Quantidade = 4,
+    Quantidade = 3,
     Info = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     Perigo = Color3.fromRGB(196, 64, 64)
 }
@@ -1054,7 +1054,7 @@ function Controles.Botao(Pai, Nome, Imagem, Ordem, Acao, Destaque)
     return Botao, Icone
 end
 
-function Controles.Criar(Janela, Configuracoes)
+function Controles.Criar(Janela)
     local Largura = Controles.Tamanho * Controles.Quantidade + Controles.Espaco * (Controles.Quantidade - 1)
 
     local Barra = Instance.new("Frame")
@@ -1072,13 +1072,12 @@ function Controles.Criar(Janela, Configuracoes)
     Layout.Padding = UDim.new(0, Controles.Espaco)
     Layout.Parent = Barra
 
-    Controles.Botao(Barra, "Settings", Icons.Obter("settings"), 1, Configuracoes)
-    Controles.Botao(Barra, "Minimizar", Controles.Icones.Min, 2, Toggle.Esconder)
+    Controles.Botao(Barra, "Minimizar", Controles.Icones.Min, 1, Toggle.Esconder)
 
-    local _, IconeMaximizar = Controles.Botao(Barra, "Maximizar", Maximizar.Icones.Max, 3, Maximizar.Alternar)
+    local _, IconeMaximizar = Controles.Botao(Barra, "Maximizar", Maximizar.Icones.Max, 2, Maximizar.Alternar)
     Maximizar.Icone = IconeMaximizar
 
-    Controles.Botao(Barra, "Fechar", Controles.Icones.Close, 4, Fechar.Mostrar, Controles.Perigo)
+    Controles.Botao(Barra, "Fechar", Controles.Icones.Close, 3, Fechar.Mostrar, Controles.Perigo)
 
     return Barra
 end
@@ -3260,9 +3259,7 @@ function Ecohub.Criar(Options)
     Fechar.Criar(Janela, Ecohub.Raio, function()
         Ecohub:Destroy()
     end)
-    Controles.Criar(Janela, function()
-        Tabs.Selecionar(Tabs.Fixa)
-    end)
+    Controles.Criar(Janela)
 
     Tela.Destroying:Connect(function()
         Ecohub:Destroy()
