@@ -1008,20 +1008,24 @@ local Controles = {
     Icone = 14,
     Espaco = 2,
     Margem = 10,
-    Topo = 8,
-    Quantidade = 3
+    Topo = 14,
+    Quantidade = 4,
+    Info = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    Perigo = Color3.fromRGB(196, 64, 64)
 }
 
-function Controles.Botao(Pai, Nome, Imagem, Ordem, Acao)
+function Controles.Botao(Pai, Nome, Imagem, Ordem, Acao, Destaque)
     local Botao = Instance.new("TextButton")
     Botao.Name = Nome
     Botao.Size = UDim2.fromOffset(Controles.Tamanho, Controles.Tamanho)
+    Botao.BackgroundColor3 = Destaque or Themes.Accent
     Botao.BackgroundTransparency = 1
     Botao.BorderSizePixel = 0
     Botao.AutoButtonColor = false
     Botao.Text = ""
     Botao.LayoutOrder = Ordem
     Botao.Parent = Pai
+    Util.Corner(Botao, 8)
 
     local Icone = Instance.new("ImageLabel")
     Icone.Name = "Icone"
@@ -1035,10 +1039,12 @@ function Controles.Botao(Pai, Nome, Imagem, Ordem, Acao)
 
     Botao.MouseEnter:Connect(function()
         Icone.ImageColor3 = Themes.Name
+        Util.Tween(Botao, Controles.Info, { BackgroundTransparency = 0 })
     end)
 
     Botao.MouseLeave:Connect(function()
         Icone.ImageColor3 = Themes.Inactive
+        Util.Tween(Botao, Controles.Info, { BackgroundTransparency = 1 })
     end)
 
     Botao.Activated:Connect(function()
@@ -1048,7 +1054,7 @@ function Controles.Botao(Pai, Nome, Imagem, Ordem, Acao)
     return Botao, Icone
 end
 
-function Controles.Criar(Janela)
+function Controles.Criar(Janela, Configuracoes)
     local Largura = Controles.Tamanho * Controles.Quantidade + Controles.Espaco * (Controles.Quantidade - 1)
 
     local Barra = Instance.new("Frame")
@@ -1066,12 +1072,13 @@ function Controles.Criar(Janela)
     Layout.Padding = UDim.new(0, Controles.Espaco)
     Layout.Parent = Barra
 
-    Controles.Botao(Barra, "Minimizar", Controles.Icones.Min, 1, Toggle.Esconder)
+    Controles.Botao(Barra, "Settings", Icons.Obter("settings"), 1, Configuracoes)
+    Controles.Botao(Barra, "Minimizar", Controles.Icones.Min, 2, Toggle.Esconder)
 
-    local _, IconeMaximizar = Controles.Botao(Barra, "Maximizar", Maximizar.Icones.Max, 2, Maximizar.Alternar)
+    local _, IconeMaximizar = Controles.Botao(Barra, "Maximizar", Maximizar.Icones.Max, 3, Maximizar.Alternar)
     Maximizar.Icone = IconeMaximizar
 
-    Controles.Botao(Barra, "Fechar", Controles.Icones.Close, 3, Fechar.Mostrar)
+    Controles.Botao(Barra, "Fechar", Controles.Icones.Close, 4, Fechar.Mostrar, Controles.Perigo)
 
     return Barra
 end
@@ -1293,7 +1300,7 @@ end
 local Sidebar = {
     LarguraAberta = 170,
     LarguraFechada = 56,
-    AlturaTopo = 60,
+    AlturaTopo = 56,
     Duracao = 0.25,
     Titulo = "Ecohub",
     Subtitulo = "Panel",
@@ -1429,7 +1436,7 @@ function Sidebar.Criar(Janela, Conteudo, Raio)
 
     local Titulo = Instance.new("TextLabel")
     Titulo.Name = "Titulo"
-    Titulo.Position = UDim2.fromOffset(16, 12)
+    Titulo.Position = UDim2.fromOffset(16, 10)
     Titulo.Size = UDim2.new(1, -64, 0, 20)
     Titulo.BackgroundTransparency = 1
     Titulo.Text = Sidebar.Titulo
@@ -1442,7 +1449,7 @@ function Sidebar.Criar(Janela, Conteudo, Raio)
 
     local Subtitulo = Instance.new("TextLabel")
     Subtitulo.Name = "Subtitulo"
-    Subtitulo.Position = UDim2.fromOffset(16, 32)
+    Subtitulo.Position = UDim2.fromOffset(16, 30)
     Subtitulo.Size = UDim2.new(1, -64, 0, 16)
     Subtitulo.BackgroundTransparency = 1
     Subtitulo.Text = Sidebar.Subtitulo
@@ -1516,7 +1523,7 @@ setmetatable(Vazio, {
 
 local TabsAusente = {
     Lista = {},
-    AlturaCabecalho = 40,
+    AlturaCabecalho = 56,
     Criar = function() end,
     Destruir = function() end,
     Selecionar = function() end,
@@ -2878,11 +2885,11 @@ function Ecohub:CreateTab(Options)
     local TabName = tostring(Options.tab or Options.Tab or Options.Name or Options.Title or "Tab")
     local SectionName = tostring(Options.section or Options.Section or "Main")
 
-    return Ecohub.NovaAba(SectionName, TabName, Options.icon or Options.Icon, Options.OnSelect, Options.layout or Options.Layout)
+    return Ecohub.NovaAba(SectionName, TabName, Options.icon or Options.Icon, Options.OnSelect)
 end
 
-function Ecohub.NovaAba(SectionName, TabName, IconName, OnSelect, Layout)
-    local Criou, Tab = pcall(Tabs.Adicionar, SectionName, TabName, IconName, OnSelect, Layout)
+function Ecohub.NovaAba(SectionName, TabName, IconName, OnSelect, Fixo)
+    local Criou, Tab = pcall(Tabs.Adicionar, SectionName, TabName, IconName, OnSelect, Fixo)
 
     if Criou and Tab then
         return Tab
@@ -2893,8 +2900,8 @@ function Ecohub.NovaAba(SectionName, TabName, IconName, OnSelect, Layout)
     return Vazio
 end
 
-function Ecohub:AddTab(SectionName, TabName, IconName, OnSelect, Layout)
-    return Ecohub.NovaAba(SectionName, TabName, IconName, OnSelect, Layout)
+function Ecohub:AddTab(SectionName, TabName, IconName, OnSelect)
+    return Ecohub.NovaAba(SectionName, TabName, IconName, OnSelect)
 end
 
 function Ecohub:GetTab(Key)
@@ -3237,6 +3244,15 @@ function Ecohub.Criar(Options)
     Sidebar.Criar(Janela, Conteudo, Ecohub.Raio)
     Tabs.Criar(Conteudo)
     Features.Init(Ecohub)
+    Ecohub.NovaAba("Settings", "Settings", "settings", nil, true)
+
+    local Linha = Instance.new("Frame")
+    Linha.Name = "Linha"
+    Linha.Position = UDim2.fromOffset(0, Tabs.AlturaCabecalho)
+    Linha.Size = UDim2.new(1, 0, 0, 1)
+    Linha.BackgroundColor3 = Themes.Divider
+    Linha.BorderSizePixel = 0
+    Linha.Parent = Janela
 
     local Arraste = Arrastar.Aplicar(Janela, { Alca, Sidebar.Cabecalho })
     Maximizar.Preparar(Janela, Arraste)
@@ -3244,7 +3260,9 @@ function Ecohub.Criar(Options)
     Fechar.Criar(Janela, Ecohub.Raio, function()
         Ecohub:Destroy()
     end)
-    Controles.Criar(Janela)
+    Controles.Criar(Janela, function()
+        Tabs.Selecionar(Tabs.Fixa)
+    end)
 
     Tela.Destroying:Connect(function()
         Ecohub:Destroy()

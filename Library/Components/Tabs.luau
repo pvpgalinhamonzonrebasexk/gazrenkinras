@@ -23,7 +23,10 @@ local Tabs = {
     Conexoes = {},
     Paginas = nil,
     Cabecalho = nil,
-    AlturaCabecalho = 40,
+    AlturaCabecalho = 56,
+    Titulo = nil,
+    Icone = nil,
+    Fixa = nil,
     Altura = 34,
     EspacoElementos = 6,
     Animacao = Util.Info,
@@ -54,6 +57,7 @@ end
 
 function Tabs.Criar(Conteudo)
     Tabs.Ativa = nil
+    Tabs.Fixa = nil
     Tabs.Laterais = {}
     Tabs.LateraisPorNome = {}
     Tabs.OrdemLateral = 0
@@ -69,6 +73,24 @@ function Tabs.Criar(Conteudo)
         BackgroundTransparency = 1
     }, Conteudo)
 
+    Tabs.Icone = Util.Icon(Tabs.Cabecalho, "circle", 16, Themes.TabActive)
+    Tabs.Icone.AnchorPoint = Vector2.new(0, 0.5)
+    Tabs.Icone.Position = UDim2.new(0, 16, 0.5, 0)
+    Tabs.Icone.Visible = false
+
+    Tabs.Titulo = Util.Create("TextLabel", {
+        Name = "Title",
+        Position = UDim2.fromOffset(40, 0),
+        Size = UDim2.new(1, -180, 1, 0),
+        BackgroundTransparency = 1,
+        Text = "",
+        TextColor3 = Themes.Name,
+        TextSize = 15,
+        Font = Enum.Font.GothamMedium,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd
+    }, Tabs.Cabecalho)
+
     Tabs.Paginas = Util.Create("Frame", {
         Name = "Paginas",
         Position = UDim2.fromOffset(0, Tabs.AlturaCabecalho),
@@ -77,6 +99,12 @@ function Tabs.Criar(Conteudo)
     }, Conteudo)
 
     Sidebar.Ouvir(Tabs.Recolher)
+end
+
+function Tabs.Topo(Tab)
+    Tabs.Titulo.Text = Tab.Label.Text
+    Tabs.Icone.Image = Tab.Icon.Image
+    Tabs.Icone.Visible = true
 end
 
 function Tabs.AlturaLateral(Lateral)
@@ -304,7 +332,7 @@ function Tabs.CriarSecao(Tab, Nome)
         BackgroundTransparency = 1,
         LayoutOrder = 0
     }, Section.Frame)
-    Util.Padding(Cabecalho, 0, 0, 2, 0)
+    Util.Padding(Cabecalho, 0, 0, 12, 0)
     Util.List(Cabecalho, 6, {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center
@@ -394,7 +422,7 @@ function Tabs.CriarAba(Lateral, Tab)
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
         ScrollingDirection = Enum.ScrollingDirection.Y
     }, Pagina)
-    Util.Padding(Rolagem, 4, 12, 12, 12)
+    Util.Padding(Rolagem, 10, 14, 14, 14)
     Util.List(Rolagem, 14)
 
     Scroll.Aplicar(Rolagem)
@@ -406,6 +434,12 @@ function Tabs.CriarAba(Lateral, Tab)
     Tab.Scale = Escala
     Tab.Page = Pagina
     Tab.Scroll = Rolagem
+
+    Rotulo:GetPropertyChangedSignal("Text"):Connect(function()
+        if Tabs.Ativa == Tab then
+            Tabs.Topo(Tab)
+        end
+    end)
 
     function Tab:Style()
         local Ativa = Tabs.Ativa == self
@@ -436,6 +470,10 @@ function Tabs.CriarAba(Lateral, Tab)
 
         if Imagem ~= "" then
             self.Icon.Image = Imagem
+        end
+
+        if Tabs.Ativa == self then
+            Tabs.Topo(self)
         end
     end
 
@@ -512,7 +550,7 @@ function Tabs.CriarAba(Lateral, Tab)
     end)
 end
 
-function Tabs.Adicionar(SectionName, TabName, IconName, OnSelect)
+function Tabs.Adicionar(SectionName, TabName, IconName, OnSelect, Fixo)
     SectionName = tostring(SectionName or "Main")
     TabName = tostring(TabName)
 
@@ -522,6 +560,10 @@ function Tabs.Adicionar(SectionName, TabName, IconName, OnSelect)
         Lateral = Tabs.CriarLateral(SectionName)
         table.insert(Tabs.Laterais, Lateral)
         Tabs.LateraisPorNome[SectionName] = Lateral
+
+        if Fixo then
+            Lateral.Frame.LayoutOrder = 1000
+        end
     end
 
     for _, Existente in ipairs(Lateral.Tabs) do
@@ -543,11 +585,13 @@ function Tabs.Adicionar(SectionName, TabName, IconName, OnSelect)
     Tabs.CriarAba(Lateral, Tab)
 
     table.insert(Lateral.Tabs, Tab)
-    table.insert(Tabs.Lista, Tab)
+    table.insert(Tabs.Lista, Tabs.Fixa and table.find(Tabs.Lista, Tabs.Fixa) or #Tabs.Lista + 1, Tab)
 
     Tabs.AplicarLateral(Lateral)
 
-    if not Tabs.Ativa then
+    if Fixo then
+        Tabs.Fixa = Tab
+    elseif not Tabs.Ativa then
         Tabs.Selecionar(Tab)
     end
 
@@ -584,6 +628,7 @@ function Tabs.Selecionar(Tab)
     end
 
     Tabs.Ativa = Tab
+    Tabs.Topo(Tab)
 
     if Tab.Page then
         Tab.Page.Visible = true

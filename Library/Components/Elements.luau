@@ -549,9 +549,8 @@ end
 -- // Builder
 local Builder = {
     Info = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-    MinHeight = 36,
-    FramePad = 6,
-    FrameSide = 10,
+    FramePad = 8,
+    FrameSide = 12,
     FramelessPad = 0,
     FramelessSide = 0
 }
@@ -592,7 +591,22 @@ function Builder.Create(Window, Section, Name, Options)
     Container:SetAttribute("NoTheme", true)
     Util.Corner(Container, 8)
 
-    local Constraint = Util.Create("UISizeConstraint", { MinSize = Vector2.new(0, Builder.MinHeight) }, Container)
+    local Stroke = Util.Create("UIStroke", {
+        Color = Themes.Border,
+        Thickness = 1,
+        Transparency = 1
+    }, Container)
+
+    if not IsTouch then
+        Container.MouseEnter:Connect(function()
+            Util.Tween(Stroke, Builder.Info, { Color = Themes.BorderHover })
+        end)
+
+        Container.MouseLeave:Connect(function()
+            Util.Tween(Stroke, Builder.Info, { Color = Themes.Border })
+        end)
+    end
+
     local Inset = Util.Create("UIPadding", { Name = "Inset" }, Container)
 
     local Core = {
@@ -604,7 +618,6 @@ function Builder.Create(Window, Section, Name, Options)
         Tab = Section.Tab,
         Section = Section,
         Container = Container,
-        Constraint = Constraint,
         Inset = Inset,
         Calls = {},
         Built = false,
@@ -620,7 +633,7 @@ function Builder.Create(Window, Section, Name, Options)
         local Side = Frameless and Builder.FramelessSide or Builder.FrameSide
 
         Container.BackgroundTransparency = Frameless and 1 or 0
-        Constraint.MinSize = Vector2.new(0, Frameless and 0 or Builder.MinHeight)
+        Stroke.Transparency = Frameless and 1 or 0
         Inset.PaddingTop = UDim.new(0, Pad)
         Inset.PaddingBottom = UDim.new(0, Pad)
         Inset.PaddingLeft = UDim.new(0, Side)
