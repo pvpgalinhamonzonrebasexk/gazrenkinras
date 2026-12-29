@@ -73,7 +73,7 @@ function Tabs.Criar(Conteudo)
         BackgroundTransparency = 1
     }, Conteudo)
 
-    Tabs.Icone = Util.Icon(Tabs.Cabecalho, "circle", 16, Themes.TabActive)
+    Tabs.Icone = Util.Icon(Tabs.Cabecalho, "", 16, Themes.TabActive)
     Tabs.Icone.AnchorPoint = Vector2.new(0, 0.5)
     Tabs.Icone.Position = UDim2.new(0, 16, 0.5, 0)
     Tabs.Icone.Visible = false
@@ -105,7 +105,7 @@ end
 function Tabs.Topo(Tab)
     Tabs.Titulo.Text = Tab.Name
     Tabs.Icone.Image = Tab.Icon.Image
-    Tabs.Icone.Visible = true
+    Tabs.Icone.Visible = Tab.Icon.Image ~= ""
 end
 
 function Tabs.AlturaLateral(Lateral)
@@ -463,9 +463,8 @@ function Tabs.CriarAba(Lateral, Tab)
 
         local Imagem = Icons.Obter(self.IconName)
 
-        if Imagem ~= "" then
-            self.Icon.Image = Imagem
-        end
+        self.Icon.Image = Imagem
+        self.Icon.Visible = Imagem ~= ""
 
         if Tabs.Ativa == self then
             Tabs.Topo(self)
@@ -569,7 +568,7 @@ function Tabs.Adicionar(SectionName, TabName, IconName, OnSelect, Fixo)
 
     local Tab = {
         Name = TabName,
-        IconName = IconName or "circle",
+        IconName = IconName or "",
         Section = Lateral,
         Window = Context.GetWindow(),
         Sections = {},

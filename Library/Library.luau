@@ -118,16 +118,13 @@ end
 function Icons.Criar(Pai, Nome, Tamanho, Cor)
     local Imagem = Icons.Obter(Nome)
 
-    if Imagem == "" then
-        Imagem = Icons.Obter("circle")
-    end
-
     local Icone = Instance.new("ImageLabel")
     Icone.Name = "Icon"
     Icone.Size = UDim2.fromOffset(Tamanho, Tamanho)
     Icone.BackgroundTransparency = 1
     Icone.Image = Imagem
     Icone.ImageColor3 = Cor
+    Icone.Visible = Imagem ~= ""
     Icone.Parent = Pai
 
     return Icone
@@ -478,13 +475,15 @@ local Components = {
     Arquivos = {
         Language = { "language", "Language", "languages", "Languages" },
         Elements = { "Elements", "elements" },
-        Tabs = { "Tabs", "tabs" }
+        Tabs = { "Tabs", "tabs" },
+        Settings = { "Settings", "settings" }
     },
     Extensoes = { ".luau", ".lua" },
     Cabecalho = "local Context = ...; ",
     Language = nil,
     Elements = nil,
     Tabs = nil,
+    Settings = nil,
     Contexto = nil,
     Tentativas = 3,
     Espera = 20,
@@ -494,7 +493,8 @@ local Components = {
 Components.Validos = {
     Language = function(Modulo) return type(Modulo.Translate) == "function" end,
     Elements = function(Modulo) return Modulo.Registry ~= nil and Modulo.Builder ~= nil end,
-    Tabs = function(Modulo) return type(Modulo.Adicionar) == "function" end
+    Tabs = function(Modulo) return type(Modulo.Adicionar) == "function" end,
+    Settings = function(Modulo) return type(Modulo.Montar) == "function" end
 }
 
 Components.Fallback = {
@@ -1341,6 +1341,7 @@ function Sidebar.AtualizarRecolher()
     local Nome = Sidebar.Aberta and Sidebar.IconeFechar or Sidebar.IconeAbrir
 
     Sidebar.IconeBotao.Image = Icons.Obter(Nome)
+    Sidebar.IconeBotao.Visible = Sidebar.IconeBotao.Image ~= ""
     Sidebar.Animar(Sidebar.BotaoRecolher, { Position = Posicao })
 end
 
@@ -3025,6 +3026,10 @@ function Ecohub:Configure(Options)
     end
 end
 
+function Ecohub:GetMinimizeKey()
+    return Toggle.Tecla
+end
+
 function Ecohub:Notify()
 end
 
@@ -3245,7 +3250,7 @@ function Ecohub.Criar(Options)
     Sidebar.Criar(Janela, Conteudo, Ecohub.Raio)
     Tabs.Criar(Conteudo)
     Features.Init(Ecohub)
-    Ecohub.NovaAba("Settings", "Settings", "settings", nil, true)
+    local Ajustes = Ecohub.NovaAba("Settings", "Settings", "settings", nil, true)
 
     local Linha = Instance.new("Frame")
     Linha.Name = "Linha"
@@ -3271,6 +3276,11 @@ function Ecohub.Criar(Options)
     Ecohub.Registrar()
     Ecohub:Configure(Options)
     Ecohub:LoadElements()
+
+    if Components.Settings and not pcall(Components.Settings.Montar, Ecohub, Ajustes) then
+        Log.Report("Settings failed")
+    end
+
     Features:Warm()
 
     if Icons.Erro then
