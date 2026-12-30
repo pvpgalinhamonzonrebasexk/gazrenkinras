@@ -186,7 +186,7 @@ local Temas = {
     Reserva = { "Blue", "Orange", "Pink", "Purple" },
     -- Cores principais: o tema traz, senao usa a do padrao
     Base = { "Background", "Palette", "Field", "Accent", "Border", "BorderHover", "Divider", "Active", "GradientTop", "GradientBottom" },
-    -- Cores de texto que o tema nao trouxe: calculadas entre Active (0) e Background (1)
+    -- Cores de texto: SEMPRE neutras (nunca colorem com o tema), de claro (0) ate o tom do fundo (1)
     Razao = {
         Name = 0,
         TabActive = 0,
@@ -216,7 +216,8 @@ local Temas = {
     Marcas = setmetatable({}, { __mode = "k" }),
     Pedido = 0,
     Ocupado = false,
-    Pendente = nil
+    Pendente = nil,
+    Primaria = nil
 }
 
 -- Pega TODAS as cores do Themes da lib (antes eram so 10)
@@ -287,11 +288,22 @@ function Temas.Marcar(Objeto)
     return Marcas
 end
 
+-- Cor final de uma propriedade: texto nunca usa a cor de destaque (Active) do tema
+function Temas.Cor(Chave, Nome)
+    if Chave == "Active" and (Nome == "TextColor3" or Nome == "PlaceholderColor3") and Temas.Primaria then
+        return Temas.Primaria
+    end
+
+    return Themes[Chave]
+end
+
 -- Pinta o objeto com as cores atuais do tema
 function Temas.Pintar(Objeto, Marcas)
     for Nome, Chave in pairs(Marcas) do
-        if Objeto[Nome] ~= Themes[Chave] then
-            Objeto[Nome] = Themes[Chave]
+        local Cor = Temas.Cor(Chave, Nome)
+
+        if Objeto[Nome] ~= Cor then
+            Objeto[Nome] = Cor
         end
     end
 end
@@ -348,6 +360,19 @@ end
 
 -- Monta a paleta completa a partir do que o tema trouxe
 function Temas.Completar(Cores)
+    -- Tema Default: volta exatamente ao original
+    if Cores == Temas.Padrao then
+        local Copia = {}
+
+        for Chave, Cor in pairs(Temas.Padrao) do
+            Copia[Chave] = Cor
+        end
+
+        Temas.Primaria = Temas.Padrao.Active
+
+        return Copia
+    end
+
     Cores = type(Cores) == "table" and Cores or {}
 
     local function Trazida(Chave)
@@ -358,19 +383,27 @@ function Temas.Completar(Cores)
 
     local Paleta = {}
 
+    -- Fundo, bordas, botoes e destaque: vem do tema
     for _, Chave in ipairs(Temas.Base) do
         Paleta[Chave] = Trazida(Chave) or Temas.Padrao[Chave]
     end
 
+    -- Texto: cinza claro em fundo escuro, cinza escuro em fundo claro
+    local Fundo = Paleta.Background
+    local Luz = (0.299 * Fundo.R) + (0.587 * Fundo.G) + (0.114 * Fundo.B)
+    local Principal = Luz > 0.55 and Color3.fromRGB(28, 28, 32) or Color3.fromRGB(240, 240, 240)
+    local Alvo = Color3.new(Luz, Luz, Luz)
+
+    Temas.Primaria = Principal
+
+    for Chave, Razao in pairs(Temas.Razao) do
+        Paleta[Chave] = Principal:Lerp(Alvo, Razao)
+    end
+
+    -- Qualquer outra cor nova da lib
     for _, Chave in ipairs(Temas.Chaves) do
         if not Paleta[Chave] then
-            local Razao = Temas.Razao[Chave]
-
-            if Razao then
-                Paleta[Chave] = Trazida(Chave) or Paleta.Active:Lerp(Paleta.Background, Razao)
-            else
-                Paleta[Chave] = Trazida(Chave) or Temas.Padrao[Chave]
-            end
+            Paleta[Chave] = Trazida(Chave) or Temas.Padrao[Chave]
         end
     end
 
@@ -430,8 +463,10 @@ function Temas.Trocar(Cores)
             for Objeto, Marcas in pairs(Lista) do
                 if Objeto.Parent then
                     for Nome, Chave in pairs(Marcas) do
-                        if Objeto[Nome] == Antigas[Chave] and Antigas[Chave] ~= Themes[Chave] then
-                            Objeto[Nome] = Themes[Chave]
+                        local Cor = Temas.Cor(Chave, Nome)
+
+                        if Objeto[Nome] == Antigas[Chave] and Antigas[Chave] ~= Cor then
+                            Objeto[Nome] = Cor
                         end
                     end
                 end
