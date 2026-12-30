@@ -445,8 +445,7 @@ end
 -- // Log
 local Log = {}
 
-function Log.Report(Title)
-    print("[Ecohub] " .. tostring(Title))
+function Log.Report()
 end
 
 function Log.Notify()

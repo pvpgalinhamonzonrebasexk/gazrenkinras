@@ -319,11 +319,7 @@ Elements.Register("Input", function(section, options)
         S.lastFired = S.value
 
         task.spawn(function()
-            local ok, err = pcall(S.callback, S.value)
-
-            if not ok then
-                warn("[Input] callback error: " .. tostring(err))
-            end
+            pcall(S.callback, S.value)
         end)
     end
 

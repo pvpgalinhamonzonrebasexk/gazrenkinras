@@ -184,36 +184,78 @@ end
 local Temas = {
     Pasta = "Themes",
     Reserva = { "Blue", "Orange", "Pink", "Purple" },
-    Chaves = { "Background", "Divider", "GradientTop", "GradientBottom", "Palette", "Field", "Accent", "Border", "BorderHover", "Active" },
+    -- Cores principais: o tema traz, senao usa a do padrao
+    Base = { "Background", "Palette", "Field", "Accent", "Border", "BorderHover", "Divider", "Active", "GradientTop", "GradientBottom" },
+    -- Cores de texto que o tema nao trouxe: calculadas entre Active (0) e Background (1)
+    Razao = {
+        Name = 0,
+        TabActive = 0,
+        Text = 0.05,
+        TabHover = 0.18,
+        Inactive = 0.35,
+        Subtitle = 0.42,
+        TabInactive = 0.44,
+        Dim = 0.58,
+        Placeholder = 0.6
+    },
+    Chaves = {},
+    Ordem = {},
+    Padrao = {},
     Propriedades = {
         { Classe = "GuiObject", Nome = "BackgroundColor3" },
         { Classe = "TextLabel", Nome = "TextColor3" },
         { Classe = "TextButton", Nome = "TextColor3" },
         { Classe = "TextBox", Nome = "TextColor3" },
+        { Classe = "TextBox", Nome = "PlaceholderColor3" },
         { Classe = "ImageLabel", Nome = "ImageColor3" },
         { Classe = "ImageButton", Nome = "ImageColor3" },
         { Classe = "ScrollingFrame", Nome = "ScrollBarImageColor3" },
         { Classe = "UIStroke", Nome = "Color" }
     },
-    Padrao = {},
     Cache = {},
     Marcas = setmetatable({}, { __mode = "k" }),
-    Pedido = 0
+    Pedido = 0,
+    Ocupado = false,
+    Pendente = nil
 }
 
-for _, Chave in ipairs(Temas.Chaves) do
-    Temas.Padrao[Chave] = Themes[Chave]
+-- Pega TODAS as cores do Themes da lib (antes eram so 10)
+for Chave, Cor in pairs(Themes) do
+    if typeof(Cor) == "Color3" then
+        table.insert(Temas.Chaves, Chave)
+        Temas.Padrao[Chave] = Cor
+    end
+end
+
+table.sort(Temas.Chaves)
+
+-- Ordem de prioridade: principais primeiro (se duas cores forem iguais, a de depois muda 1 tom)
+do
+    local Visto = {}
+
+    for _, Chave in ipairs(Temas.Base) do
+        if Temas.Padrao[Chave] then
+            table.insert(Temas.Ordem, Chave)
+            Visto[Chave] = true
+        end
+    end
+
+    for _, Chave in ipairs(Temas.Chaves) do
+        if not Visto[Chave] then
+            table.insert(Temas.Ordem, Chave)
+        end
+    end
 end
 
 -- Descobre qual chave do tema uma cor representa
 function Temas.Achar(Cor)
-    for _, Chave in ipairs(Temas.Chaves) do
+    for _, Chave in ipairs(Temas.Ordem) do
         if Themes[Chave] == Cor then
             return Chave
         end
     end
 
-    for _, Chave in ipairs(Temas.Chaves) do
+    for _, Chave in ipairs(Temas.Ordem) do
         if Temas.Padrao[Chave] == Cor then
             return Chave
         end
@@ -272,23 +314,138 @@ function Temas.Telas()
     return Telas
 end
 
--- Troca todas as cores de uma vez
-function Temas.Trocar(Cores)
-    local Lista = {}
+-- Garante que duas chaves nunca tenham a mesma cor (senao o mapeamento confunde titulo com texto etc.)
+function Temas.Unico(Paleta)
+    local Usadas = {}
 
-    for _, Tela in ipairs(Temas.Telas()) do
-        for _, Objeto in ipairs(Tela:GetDescendants()) do
-            Lista[Objeto] = Temas.Marcar(Objeto)
+    for _, Chave in ipairs(Temas.Ordem) do
+        local Cor = Paleta[Chave]
+
+        if typeof(Cor) == "Color3" then
+            local R = math.floor(Cor.R * 255 + 0.5)
+            local G = math.floor(Cor.G * 255 + 0.5)
+            local B = math.floor(Cor.B * 255 + 0.5)
+            local Base = B
+            local Passo = 0
+
+            while Usadas[R * 65536 + G * 256 + B] and Passo < 12 do
+                Passo = Passo + 1
+
+                local Delta = (Passo % 2 == 1) and ((Passo + 1) / 2) or -(Passo / 2)
+                B = math.clamp(Base + Delta, 0, 255)
+            end
+
+            Usadas[R * 65536 + G * 256 + B] = true
+
+            if Passo > 0 then
+                Paleta[Chave] = Color3.fromRGB(R, G, B)
+            end
         end
     end
 
-    for _, Chave in ipairs(Temas.Chaves) do
-        local Cor = Cores[Chave]
-        Themes[Chave] = typeof(Cor) == "Color3" and Cor or Temas.Padrao[Chave]
+    return Paleta
+end
+
+-- Monta a paleta completa a partir do que o tema trouxe
+function Temas.Completar(Cores)
+    Cores = type(Cores) == "table" and Cores or {}
+
+    local function Trazida(Chave)
+        local Valor = Cores[Chave]
+
+        return typeof(Valor) == "Color3" and Valor or nil
     end
 
-    for Objeto, Marcas in pairs(Lista) do
-        Temas.Pintar(Objeto, Marcas)
+    local Paleta = {}
+
+    for _, Chave in ipairs(Temas.Base) do
+        Paleta[Chave] = Trazida(Chave) or Temas.Padrao[Chave]
+    end
+
+    for _, Chave in ipairs(Temas.Chaves) do
+        if not Paleta[Chave] then
+            local Razao = Temas.Razao[Chave]
+
+            if Razao then
+                Paleta[Chave] = Trazida(Chave) or Paleta.Active:Lerp(Paleta.Background, Razao)
+            else
+                Paleta[Chave] = Trazida(Chave) or Temas.Padrao[Chave]
+            end
+        end
+    end
+
+    return Temas.Unico(Paleta)
+end
+
+-- Troca todas as cores de uma vez (painel, tabs, titulos, elements)
+function Temas.Trocar(Cores)
+    -- Se ja estiver trocando, guarda so o ultimo pedido
+    if Temas.Ocupado then
+        Temas.Pendente = Cores
+        return
+    end
+
+    Temas.Ocupado = true
+
+    pcall(function()
+        local Lista = {}
+        local Antigas = {}
+
+        for _, Chave in ipairs(Temas.Chaves) do
+            Antigas[Chave] = Themes[Chave]
+        end
+
+        -- Marca tudo ANTES de mudar o tema (assim sabe qual cor era de qual chave)
+        for _, Tela in ipairs(Temas.Telas()) do
+            Lista[Tela] = Temas.Marcar(Tela)
+
+            for _, Objeto in ipairs(Tela:GetDescendants()) do
+                Lista[Objeto] = Temas.Marcar(Objeto)
+            end
+        end
+
+        local Paleta = Temas.Completar(Cores)
+
+        for _, Chave in ipairs(Temas.Chaves) do
+            Themes[Chave] = Paleta[Chave]
+        end
+
+        -- Pinta em partes pra nao travar
+        local Contador = 0
+
+        for Objeto, Marcas in pairs(Lista) do
+            if Objeto.Parent then
+                Temas.Pintar(Objeto, Marcas)
+            end
+
+            Contador = Contador + 1
+
+            if Contador % 500 == 0 then
+                task.wait()
+            end
+        end
+
+        -- Segunda passada: pega quem ficou com a cor velha (animacao que terminou depois)
+        task.delay(0.4, function()
+            for Objeto, Marcas in pairs(Lista) do
+                if Objeto.Parent then
+                    for Nome, Chave in pairs(Marcas) do
+                        if Objeto[Nome] == Antigas[Chave] and Antigas[Chave] ~= Themes[Chave] then
+                            Objeto[Nome] = Themes[Chave]
+                        end
+                    end
+                end
+            end
+        end)
+    end)
+
+    Temas.Ocupado = false
+
+    local Proxima = Temas.Pendente
+
+    if Proxima then
+        Temas.Pendente = nil
+        Temas.Trocar(Proxima)
     end
 end
 
