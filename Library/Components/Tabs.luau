@@ -333,7 +333,8 @@ function Tabs.CriarSecao(Tab, Nome)
         BackgroundTransparency = 1,
         LayoutOrder = 0
     }, Section.Frame)
-    Util.Padding(Cabecalho, 0, 0, 12, 0)
+    -- Título alinhado com a borda dos cards (antes tinha 12px à frente)
+    Util.Padding(Cabecalho, 0, 0, 0, 0)
     Util.List(Cabecalho, 6, {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center
