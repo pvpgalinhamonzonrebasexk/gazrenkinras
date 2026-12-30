@@ -17,6 +17,7 @@ local Report = Context.Report
 -- // Settings
 local Settings = {
     Janela = nil,
+    Aba = nil,
     Atual = {},
     Controles = {}
 }
@@ -45,51 +46,51 @@ end
 local Idioma = {
     Lista = {
         { "Auto", "auto" },
-        { "Albanian (Shqip)", "sq" },
+        { "Albanian", "sq" },
         { "Arabic", "ar" },
         { "Bengali", "bn" },
-        { "Bosnian (Bosanski)", "bs" },
+        { "Bosnian", "bs" },
         { "Bulgarian", "bg" },
         { "Burmese", "my" },
         { "Chinese", "zh" },
-        { "Croatian (Hrvatski)", "hr" },
-        { "Czech (Čeština)", "cs" },
-        { "Danish (Dansk)", "da" },
-        { "Dutch (Nederlands)", "nl" },
+        { "Croatian", "hr" },
+        { "Czech", "cs" },
+        { "Danish", "da" },
+        { "Dutch", "nl" },
         { "English", "en" },
-        { "Estonian (Eesti)", "et" },
+        { "Estonian", "et" },
         { "Filipino", "fil" },
-        { "Finnish (Suomi)", "fi" },
-        { "French (Français)", "fr" },
+        { "Finnish", "fi" },
+        { "French", "fr" },
         { "Georgian", "ka" },
-        { "German (Deutsch)", "de" },
+        { "German", "de" },
         { "Greek", "el" },
         { "Hindi", "hi" },
-        { "Hungarian (Magyar)", "hu" },
-        { "Indonesian (Bahasa Indonesia)", "id" },
-        { "Italian (Italiano)", "it" },
+        { "Hungarian", "hu" },
+        { "Indonesian", "id" },
+        { "Italian", "it" },
         { "Japanese", "ja" },
         { "Kazakh", "kk" },
         { "Khmer", "km" },
         { "Korean", "ko" },
-        { "Latvian (Latviešu)", "lv" },
-        { "Lithuanian (Lietuvių)", "lt" },
-        { "Malay (Bahasa Melayu)", "ms" },
-        { "Norwegian (Norsk)", "nb" },
-        { "Polish (Polski)", "pl" },
-        { "Portuguese (Português)", "pt" },
-        { "Romanian (Română)", "ro" },
+        { "Latvian", "lv" },
+        { "Lithuanian", "lt" },
+        { "Malay", "ms" },
+        { "Norwegian", "nb" },
+        { "Polish", "pl" },
+        { "Portuguese", "pt" },
+        { "Romanian", "ro" },
         { "Russian", "ru" },
         { "Serbian", "sr" },
         { "Sinhala", "si" },
-        { "Slovak (Slovenčina)", "sk" },
-        { "Slovenian (Slovenščina)", "sl" },
-        { "Spanish (Español)", "es" },
-        { "Swedish (Svenska)", "sv" },
+        { "Slovak", "sk" },
+        { "Slovenian", "sl" },
+        { "Spanish", "es" },
+        { "Swedish", "sv" },
         { "Thai", "th" },
-        { "Turkish (Türkçe)", "tr" },
+        { "Turkish", "tr" },
         { "Ukrainian", "uk" },
-        { "Vietnamese (Tiếng Việt)", "vi" }
+        { "Vietnamese", "vi" }
     },
     Nomes = {},
     Codigos = {},
@@ -135,32 +136,24 @@ local Traducoes = {
     ["joins the server typed above"] = "Entra no servidor digitado acima",
     ["job id"] = "Job ID",
     ["auto save"] = "Salvamento automático",
-    ["saves every element automatically"] = "Salva todos os elementos automaticamente",
-    ["config"] = "Configuração",
-    ["saved settings of this game"] = "Configurações salvas deste jogo",
-    ["config name"] = "Nome da configuração",
-    ["my config"] = "Minha configuração",
-    ["create config"] = "Criar configuração",
-    ["creates a config with the current values"] = "Cria uma configuração com os valores atuais",
+    ["saves every element of this game"] = "Salva todos os elementos deste jogo",
     ["save now"] = "Salvar agora",
-    ["saves the current values right now"] = "Salva os valores atuais agora",
-    ["load config"] = "Carregar configuração",
+    ["saves this game right now"] = "Salva este jogo agora",
+    ["load saved"] = "Carregar salvo",
     ["applies the saved values to the panel"] = "Aplica os valores salvos no painel",
-    ["delete config"] = "Apagar configuração",
-    ["deletes the selected config"] = "Apaga a configuração selecionada",
+    ["delete saved"] = "Apagar salvo",
+    ["deletes the saved file of this game"] = "Apaga o arquivo salvo deste jogo",
     ["teleport failed"] = "Falha ao teleportar",
     ["invalid minimize key"] = "Tecla de minimizar inválida",
     ["no server found"] = "Nenhum servidor encontrado",
     ["job id copied"] = "Job ID copiado",
     ["clipboard not supported"] = "Área de transferência não suportada",
     ["type a valid job id"] = "Digite um Job ID válido",
-    ["type a config name"] = "Digite o nome da configuração",
     ["files not supported"] = "Arquivos não suportados",
-    ["config created"] = "Configuração criada",
-    ["config saved"] = "Configuração salva",
-    ["config loaded"] = "Configuração carregada",
-    ["config deleted"] = "Configuração apagada",
-    ["config not found"] = "Configuração não encontrada"
+    ["saved"] = "Salvo",
+    ["loaded"] = "Carregado",
+    ["deleted"] = "Apagado",
+    ["nothing saved yet"] = "Nada salvo ainda"
 }
 
 function Settings.Traduzir()
@@ -523,8 +516,11 @@ function Servidor.EntrarDigitado()
 end
 
 -- // Arquivos
--- Confere se o executor tem as funcoes de arquivo
+-- Pasta Ecohub com Ecohub.json (global) e Places/<PlaceId>.json (um por jogo)
 local Arquivos = {
+    Raiz = "Ecohub",
+    Places = "Ecohub/Places",
+    Global = "Ecohub/Ecohub.json",
     Ok = type(writefile) == "function"
         and type(readfile) == "function"
         and type(isfile) == "function"
@@ -532,82 +528,136 @@ local Arquivos = {
         and type(makefolder) == "function"
 }
 
--- // Salvar
-local Salvar = {
-    Raiz = "Ecohub",
-    Intervalo = 2,
-    Config = "Default",
-    Ativo = false,
-    Pronto = false,
-    Rodando = false,
-    Dados = {},
-    Mapa = {},
-    Ultimo = nil,
-    Criadores = { "CreateTab", "CreateTabGroup", "CreateGroup", "CreateCategory", "CreatePage" },
-    Leitores = { "Get", "GetValue", "GetState", "GetColor", "GetSelected" },
-    Escritores = { "Set", "SetValue", "SetState", "SetColor", "SetSelected" },
-    Containers = { "CreateSection", "CreateToggle", "CreateButton", "CreateDropdown", "CreateSlider", "CreateInput" },
-    Ignorar = {
-        Button = true, Paragraph = true, Label = true, Hologram = true,
-        Section = true, Tab = true, Divider = true, Separator = true
-    }
-}
-
--- Pasta do jogo atual: Ecohub/Places/<PlaceId>
-function Salvar.Pasta()
-    return Salvar.Raiz .. "/Places/" .. tostring(game.PlaceId)
-end
-
-function Salvar.Caminho(Nome)
-    return Salvar.Pasta() .. "/" .. Nome .. ".json"
-end
-
--- Deixa so letras, numeros, espaco, - e _
-function Salvar.Limpar(Nome)
-    Nome = type(Nome) == "string" and Nome or ""
-    Nome = Nome:gsub("[^%w%-_ ]", "")
-    Nome = Nome:gsub("^%s+", "")
-    Nome = Nome:gsub("%s+$", "")
-
-    return Nome:sub(1, 32)
-end
-
--- Cria as pastas Ecohub, Ecohub/Places e Ecohub/Places/<PlaceId>
-function Salvar.Garantir()
-    for _, Caminho in ipairs({ Salvar.Raiz, Salvar.Raiz .. "/Places", Salvar.Pasta() }) do
+-- Cria as pastas Ecohub e Ecohub/Places
+function Arquivos.Garantir()
+    for _, Caminho in ipairs({ Arquivos.Raiz, Arquivos.Places }) do
         if not isfolder(Caminho) then
             makefolder(Caminho)
         end
     end
 end
 
--- Lista as configs salvas deste jogo
-function Salvar.Listar()
-    local Nomes = { "Default" }
-    local Visto = { Default = true }
-
-    if Arquivos.Ok and type(listfiles) == "function" then
-        pcall(function()
-            if not isfolder(Salvar.Pasta()) then
-                return
-            end
-
-            for _, Caminho in ipairs(listfiles(Salvar.Pasta())) do
-                local Nome = string.match(Caminho, "([^/\\]+)%.json$")
-
-                if Nome and not Visto[Nome] then
-                    Visto[Nome] = true
-                    table.insert(Nomes, Nome)
-                end
-            end
-        end)
+-- Le um JSON do disco (nil se nao existir ou estiver quebrado)
+function Arquivos.Ler(Caminho)
+    if not Arquivos.Ok then
+        return nil
     end
 
-    if not Visto[Salvar.Config] then
-        table.insert(Nomes, Salvar.Config)
+    local Existe, Achou = pcall(isfile, Caminho)
+
+    if not Existe or not Achou then
+        return nil
     end
 
-    return Nomes
+    local Leu, Texto = pcall(readfile, Caminho)
+
+    if not Leu then
+        return nil
+    end
+
+    local Decodificou, Dados = pcall(HttpService.JSONDecode, HttpService, Texto)
+
+    if Decodificou and type(Dados) == "table" then
+        return Dados
+    end
+
+    return nil
+end
+
+-- Grava um texto no disco
+function Arquivos.Escrever(Caminho, Texto)
+    if not Arquivos.Ok then
+        return false
+    end
+
+    return (pcall(function()
+        Arquivos.Garantir()
+        writefile(Caminho, Texto)
+    end))
+end
+
+-- Ordena as chaves de uma tabela
+local function Ordenar(Tabela)
+    local Chaves = {}
+
+    for Chave in pairs(Tabela) do
+        table.insert(Chaves, Chave)
+    end
+
+    table.sort(Chaves)
+
+    return Chaves
+end
+
+-- // Global
+-- Ajustes do painel (tema, idioma, tecla...) em Ecohub/Ecohub.json
+local Global = {
+    Dados = {}
+}
+
+function Global.Carregar()
+    Global.Dados = Arquivos.Ler(Arquivos.Global) or {}
+end
+
+-- Le um ajuste (se nao tiver ainda, pega do Save antigo)
+function Global.Get(Chave, Antiga)
+    local Valor = Global.Dados[Chave]
+
+    if Valor == nil and Antiga then
+        Valor = Save.Get(Antiga)
+    end
+
+    return Valor
+end
+
+-- Grava o arquivo com uma linha por ajuste
+function Global.Gravar()
+    local Linhas = {}
+
+    for _, Chave in ipairs(Ordenar(Global.Dados)) do
+        table.insert(Linhas, string.format(
+            "  %s: %s",
+            HttpService:JSONEncode(Chave),
+            HttpService:JSONEncode(Global.Dados[Chave])
+        ))
+    end
+
+    local Texto = #Linhas > 0 and ("{\n" .. table.concat(Linhas, ",\n") .. "\n}") or "{}"
+
+    return Arquivos.Escrever(Arquivos.Global, Texto)
+end
+
+function Global.Set(Chave, Valor, Antiga)
+    Global.Dados[Chave] = Valor
+
+    -- Sem suporte a arquivos: continua usando o Save da lib
+    if not Arquivos.Ok then
+        Save.Set(Antiga or Chave, Valor)
+        return
+    end
+
+    Global.Gravar()
+end
+
+-- // Salvar
+-- Configuracao de cada jogo em Ecohub/Places/<PlaceId>.json
+local Salvar = {
+    Intervalo = 2,
+    Ativo = false,
+    Pronto = false,
+    Rodando = false,
+    Dados = {},
+    Mapa = {},
+    Ultimo = nil,
+    Leitores = { "Get", "GetValue", "GetState", "GetColor", "GetSelected" },
+    Escritores = { "Set", "SetValue", "SetState", "SetColor", "SetSelected" },
+    Ignorar = { button = true, paragraph = true, label = true, hologram = true },
+    -- KeyBind: o que importa e a tecla, nao o estado
+    Especiais = { keybind = { Ler = "GetKey", Escrever = "SetKey" } }
+}
+
+function Salvar.Caminho()
+    return Arquivos.Places .. "/" .. tostring(game.PlaceId) .. ".json"
 end
 
 -- Valor -> algo que o JSON entende
@@ -708,14 +758,23 @@ function Salvar.Tem(Objeto, Nomes)
 end
 
 -- Le o valor atual de um elemento
-function Salvar.Ler(Controle)
-    for _, Nome in ipairs(Salvar.Leitores) do
+function Salvar.Ler(Registro)
+    local Controle = Registro.Controle
+    local Especial = Salvar.Especiais[Registro.Tipo]
+    local Nomes = Especial and { Especial.Ler } or Salvar.Leitores
+
+    for _, Nome in ipairs(Nomes) do
         local Funcao = Controle[Nome]
 
         if type(Funcao) == "function" then
             local Sucesso, Valor = pcall(Funcao, Controle)
 
             if Sucesso and Valor ~= nil then
+                -- Roda do mouse vira texto (o KeyBind entende "WheelUp")
+                if type(Valor) == "table" and Valor.Kind == "Wheel" then
+                    return Valor.Name
+                end
+
                 return Valor
             end
         end
@@ -725,14 +784,16 @@ function Salvar.Ler(Controle)
 end
 
 -- Escreve um valor num elemento
-function Salvar.Escrever(Controle, Valor)
-    for _, Nome in ipairs(Salvar.Escritores) do
+function Salvar.Escrever(Registro, Valor)
+    local Controle = Registro.Controle
+    local Especial = Salvar.Especiais[Registro.Tipo]
+    local Nomes = Especial and { Especial.Escrever } or Salvar.Escritores
+
+    for _, Nome in ipairs(Nomes) do
         local Funcao = Controle[Nome]
 
         if type(Funcao) == "function" then
-            local Sucesso = pcall(Funcao, Controle, Valor)
-
-            if Sucesso then
+            if pcall(Funcao, Controle, Valor) then
                 return true
             end
         end
@@ -741,38 +802,27 @@ function Salvar.Escrever(Controle, Valor)
     return false
 end
 
+-- Elemento ainda existe na tela?
+function Salvar.Vivo(Registro)
+    return not (Registro.Elemento and Registro.Elemento.Destroyed)
+end
+
 -- Monta o texto do arquivo: uma linha por elemento, organizado por classe
 function Salvar.Texto()
-    local Classes = {}
-
-    for Classe in pairs(Salvar.Dados) do
-        table.insert(Classes, Classe)
-    end
-
-    if #Classes == 0 then
+    if next(Salvar.Dados) == nil then
         return "{}"
     end
 
-    table.sort(Classes)
-
     local Blocos = {}
 
-    for _, Classe in ipairs(Classes) do
-        local Chaves = {}
-
-        for Chave in pairs(Salvar.Dados[Classe]) do
-            table.insert(Chaves, Chave)
-        end
-
-        table.sort(Chaves)
-
+    for _, Classe in ipairs(Ordenar(Salvar.Dados)) do
         local Linhas = {}
 
-        for _, Chave in ipairs(Chaves) do
+        for _, Rota in ipairs(Ordenar(Salvar.Dados[Classe])) do
             table.insert(Linhas, string.format(
                 "    %s: %s",
-                HttpService:JSONEncode(Chave),
-                HttpService:JSONEncode(Salvar.Dados[Classe][Chave])
+                HttpService:JSONEncode(Rota),
+                HttpService:JSONEncode(Salvar.Dados[Classe][Rota])
             ))
         end
 
@@ -782,7 +832,7 @@ function Salvar.Texto()
     return "{\n" .. table.concat(Blocos, ",\n") .. "\n}"
 end
 
--- Grava o arquivo da config atual
+-- Grava o arquivo do jogo atual
 function Salvar.Gravar(Forcar)
     if not Arquivos.Ok then
         return false
@@ -790,8 +840,8 @@ function Salvar.Gravar(Forcar)
 
     -- Atualiza os valores guardados com o que esta na tela agora
     for _, Registro in pairs(Salvar.Mapa) do
-        if Registro.Pronto then
-            local Valor = Salvar.Ler(Registro.Controle)
+        if Registro.Pronto and Salvar.Vivo(Registro) then
+            local Valor = Salvar.Ler(Registro)
             local Codificado = Valor ~= nil and Salvar.Codificar(Valor) or nil
 
             if Codificado ~= nil then
@@ -811,43 +861,22 @@ function Salvar.Gravar(Forcar)
         return true
     end
 
-    local Sucesso = pcall(function()
-        Salvar.Garantir()
-        writefile(Salvar.Caminho(Salvar.Config), Texto)
-    end)
-
-    if Sucesso then
+    if Arquivos.Escrever(Salvar.Caminho(), Texto) then
         Salvar.Ultimo = Texto
+        return true
     end
 
-    return Sucesso
+    return false
 end
 
--- Le o arquivo da config atual
+-- Le o arquivo do jogo atual
 function Salvar.Carregar()
     Salvar.Dados = {}
     Salvar.Ultimo = nil
 
-    if not Arquivos.Ok then
-        return
-    end
+    local Dados = Arquivos.Ler(Salvar.Caminho())
 
-    local Caminho = Salvar.Caminho(Salvar.Config)
-    local Existe, Achou = pcall(isfile, Caminho)
-
-    if not Existe or not Achou then
-        return
-    end
-
-    local Leu, Texto = pcall(readfile, Caminho)
-
-    if not Leu then
-        return
-    end
-
-    local Decodificou, Dados = pcall(HttpService.JSONDecode, HttpService, Texto)
-
-    if Decodificou and type(Dados) == "table" then
+    if Dados then
         for Classe, Itens in pairs(Dados) do
             if type(Itens) == "table" then
                 Salvar.Dados[Classe] = Itens
@@ -856,41 +885,48 @@ function Salvar.Carregar()
     end
 end
 
+-- Aplica um valor guardado num elemento
+function Salvar.Aplicar(Registro)
+    local Itens = Salvar.Dados[Registro.Classe]
+    local Guardado = Itens and Itens[Registro.Rota]
+
+    if Guardado == nil then
+        return
+    end
+
+    local Valor = Salvar.Decodificar(Guardado)
+
+    if Valor ~= nil then
+        Salvar.Escrever(Registro, Valor)
+    end
+end
+
 -- Aplica os valores guardados em todos os elementos ja criados
 function Salvar.AplicarTodos()
     for _, Registro in pairs(Salvar.Mapa) do
-        local Itens = Salvar.Dados[Registro.Classe]
-        local Guardado = Itens and Itens[Registro.Rota]
-
-        if Guardado ~= nil then
-            local Valor = Salvar.Decodificar(Guardado)
-
-            if Valor ~= nil then
-                Salvar.Escrever(Registro.Controle, Valor)
-            end
+        if Salvar.Vivo(Registro) then
+            Salvar.Aplicar(Registro)
         end
     end
 end
 
 -- Registra um elemento no auto save (tambem pode ser chamado na mao)
-function Salvar.Registrar(Controle, Classe, Rota)
-    local Registro = { Controle = Controle, Classe = Classe, Rota = Rota, Pronto = false }
+function Salvar.Registrar(Controle, Classe, Rota, Elemento)
+    local Registro = {
+        Controle = Controle,
+        Classe = Classe,
+        Tipo = string.lower(Classe),
+        Rota = Rota,
+        Elemento = Elemento,
+        Pronto = false
+    }
 
-    Salvar.Mapa[Classe .. "|" .. Rota] = Registro
+    Salvar.Mapa[Registro.Tipo .. "|" .. Rota] = Registro
 
     task.defer(function()
         -- Elemento novo: aplica o valor salvo antes de comecar a gravar
         if Salvar.Ativo and Salvar.Pronto then
-            local Itens = Salvar.Dados[Classe]
-            local Guardado = Itens and Itens[Rota]
-
-            if Guardado ~= nil then
-                local Valor = Salvar.Decodificar(Guardado)
-
-                if Valor ~= nil then
-                    Salvar.Escrever(Controle, Valor)
-                end
-            end
+            Salvar.Aplicar(Registro)
         end
 
         Registro.Pronto = true
@@ -899,109 +935,79 @@ function Salvar.Registrar(Controle, Classe, Rota)
     return Registro
 end
 
--- Nome de uma tab, section ou elemento (string ou tabela de opcoes)
-function Salvar.NomeDe(Argumento)
-    if type(Argumento) == "string" and Argumento ~= "" then
-        return Argumento
+-- Chamado quando a lib termina de montar um elemento
+function Salvar.Capturar(Classe, Escopo, Api)
+    local Tipo = string.lower(Classe)
+
+    if Salvar.Ignorar[Tipo] or type(Escopo) ~= "table" then
+        return
     end
 
-    if type(Argumento) == "table" then
-        local Nome = Pegar(Argumento, "title", "Title", "name", "Name", "text", "Text")
+    -- A aba de Settings tem os ajustes dela em Ecohub.json
+    if Escopo.Tab ~= nil and Escopo.Tab == Settings.Aba then
+        return
+    end
 
-        if type(Nome) == "string" and Nome ~= "" then
-            return Nome
+    local Especial = Salvar.Especiais[Tipo]
+    local Leitores = Especial and { Especial.Ler } or Salvar.Leitores
+    local Escritores = Especial and { Especial.Escrever } or Salvar.Escritores
+
+    if not Salvar.Tem(Api, Leitores) or not Salvar.Tem(Api, Escritores) then
+        return
+    end
+
+    local Elemento = Escopo.Element
+    local Aba = type(Escopo.Tab) == "table" and Pegar(Escopo.Tab, "Name", "Title", "name", "title") or nil
+    local Secao = type(Escopo.Section) == "table" and Pegar(Escopo.Section, "Name", "Title", "name", "title") or nil
+    local Nome = type(Elemento) == "table" and Elemento.Name or Classe
+
+    Salvar.Registrar(Api, Classe, tostring(Aba or "Tab") .. "/" .. tostring(Secao or "Section") .. "/" .. tostring(Nome), Elemento)
+end
+
+-- Embrulha o builder de um elemento pra capturar o que ele devolver
+function Salvar.EmbrulharBuilder(Classe, Builder)
+    return function(Escopo, Opcoes)
+        local Api = Builder(Escopo, Opcoes)
+
+        if type(Api) == "table" then
+            pcall(Salvar.Capturar, Classe, Escopo, Api)
         end
-    end
 
-    return nil
+        return Api
+    end
 end
 
--- Container = tab ou section (tem metodos Create...)
-function Salvar.EhContainer(Objeto)
-    for _, Nome in ipairs(Salvar.Containers) do
-        if type(Objeto[Nome]) == "function" then
-            return true
-        end
-    end
-
-    return false
-end
-
--- Chama um Create... original e registra o que ele devolver
-function Salvar.Chamar(Objeto, Funcao, Metodo, Caminho, Usados, ...)
-    local Resultado = Funcao(Objeto, ...)
-
-    if type(Resultado) ~= "table" then
-        return Resultado
-    end
-
-    local Classe = (string.gsub(Metodo, "^Create", ""))
-    local Base = Salvar.NomeDe((...)) or Classe
-    local Nome = Base
-
-    if Usados[Base] then
-        Usados[Base] = Usados[Base] + 1
-        Nome = Base .. "#" .. Usados[Base]
-    else
-        Usados[Base] = 1
-    end
-
-    local Rota = Caminho == "" and Nome or (Caminho .. "/" .. Nome)
-
-    if Salvar.EhContainer(Resultado) then
-        return Salvar.Embrulhar(Resultado, Rota)
-    end
-
-    if not Salvar.Ignorar[Classe] and Salvar.Tem(Resultado, Salvar.Leitores) and Salvar.Tem(Resultado, Salvar.Escritores) then
-        Salvar.Registrar(Resultado, Classe, Rota)
-    end
-
-    return Resultado
-end
-
--- Devolve um proxy do container que registra tudo que for criado nele
-function Salvar.Embrulhar(Objeto, Caminho)
-    local Usados = {}
-
-    return setmetatable({}, {
-        __index = function(_, Chave)
-            local Valor = Objeto[Chave]
-
-            if type(Valor) == "function" and type(Chave) == "string" and string.sub(Chave, 1, 6) == "Create" then
-                return function(_, ...)
-                    return Salvar.Chamar(Objeto, Valor, Chave, Caminho, Usados, ...)
-                end
-            end
-
-            return Valor
-        end,
-        __newindex = function(_, Chave, Valor)
-            Objeto[Chave] = Valor
-        end
-    })
-end
-
--- Intercepta a criacao de tabs da janela
+-- Liga o auto save na lib de Elements da janela (Janela.Elements)
 function Salvar.Interceptar(Janela)
-    local Usados = {}
-    local Achou = false
+    local Elementos = Janela.Elements
 
-    for _, Metodo in ipairs(Salvar.Criadores) do
-        local Leu, Original = pcall(function()
-            return Janela[Metodo]
-        end)
+    if type(Elementos) ~= "table" or type(Elementos.Registry) ~= "table" or type(Elementos.Register) ~= "function" then
+        Aviso("Auto Save could not hook the window")
+        return
+    end
 
-        if Leu and type(Original) == "function" then
-            local Sucesso = pcall(rawset, Janela, Metodo, function(_, ...)
-                return Salvar.Chamar(Janela, Original, Metodo, "", Usados, ...)
-            end)
-
-            Achou = Achou or Sucesso
+    -- Elementos que ja foram registrados
+    for _, Entrada in pairs(Elementos.Registry) do
+        if type(Entrada) == "table" and type(Entrada.Builder) == "function" and not Entrada.AutoSave then
+            Entrada.Builder = Salvar.EmbrulharBuilder(Entrada.Name, Entrada.Builder)
+            Entrada.AutoSave = true
         end
     end
 
-    if not Achou then
-        Aviso("Auto Save could not hook the window")
+    -- Elementos que ainda vao ser registrados
+    local Original = Elementos.Register
+
+    Elementos.Register = function(...)
+        local Argumentos = table.pack(...)
+
+        for Indice = 2, Argumentos.n do
+            if type(Argumentos[Indice]) == "function" and type(Argumentos[Indice - 1]) == "string" then
+                Argumentos[Indice] = Salvar.EmbrulharBuilder(Argumentos[Indice - 1], Argumentos[Indice])
+                break
+            end
+        end
+
+        return Original(table.unpack(Argumentos, 1, Argumentos.n))
     end
 end
 
@@ -1036,31 +1042,10 @@ function Salvar.Ativar(Estado)
     end
 end
 
--- Troca a config atual e carrega o arquivo dela
-function Salvar.DefinirConfig(Nome)
-    Nome = Salvar.Limpar(Nome)
-
-    if Nome == "" then
-        Nome = "Default"
-    end
-
-    Salvar.Config = Nome
-    Salvar.Carregar()
-
-    if Salvar.Pronto then
-        Salvar.AplicarTodos()
-    end
-end
-
 -- Liga tudo na montagem do painel
-function Salvar.Iniciar(Janela, Estado, Config)
+function Salvar.Iniciar(Janela, Estado)
     Salvar.Mapa = {}
     Salvar.Ativo = Estado == true
-    Salvar.Config = Salvar.Limpar(Config)
-
-    if Salvar.Config == "" then
-        Salvar.Config = "Default"
-    end
 
     Salvar.Carregar()
     Salvar.Interceptar(Janela)
@@ -1072,47 +1057,48 @@ function Salvar.Iniciar(Janela, Estado, Config)
 end
 
 -- // Ajustes
+-- Chave = nome em Ecohub.json, Antiga = nome no Save antigo (migracao)
 local Ajustes = {
     Tema = {
-        Chave = "SettingsTheme",
+        Chave = "Theme",
+        Antiga = "SettingsTheme",
         Padrao = "Default",
         Aplicar = Temas.Aplicar
     },
     Idioma = {
-        Chave = "SettingsLanguage",
+        Chave = "Language",
+        Antiga = "SettingsLanguage",
         Padrao = "auto",
         Aplicar = function(Codigo)
             Settings.Janela:SetLanguage(Codigo)
         end
     },
     Traducao = {
-        Chave = "SettingsTranslateGame",
+        Chave = "TranslateGame",
+        Antiga = "SettingsTranslateGame",
         Padrao = false,
         Aplicar = function(Estado)
             Settings.Janela:TranslateGame(Estado)
         end
     },
     Tecla = {
-        Chave = "SettingsMinimizeKey",
+        Chave = "MinimizeKey",
+        Antiga = "SettingsMinimizeKey",
         Padrao = "RightShift",
         Aplicar = Tecla.Aplicar
     },
     AutoSave = {
-        Chave = "SettingsAutoSave",
+        Chave = "AutoSave",
+        Antiga = "SettingsAutoSave",
         Padrao = true,
         Aplicar = Salvar.Ativar
-    },
-    Config = {
-        Chave = "SettingsAutoSaveConfig",
-        Padrao = "Default",
-        Aplicar = Salvar.DefinirConfig
     }
 }
 
 -- Carrega os ajustes salvos
 function Settings.Restaurar()
     for Nome, Ajuste in pairs(Ajustes) do
-        local Salvo = Save.Get(Ajuste.Chave)
+        local Salvo = Global.Get(Ajuste.Chave, Ajuste.Antiga)
 
         if Salvo ~= nil then
             Settings.Atual[Nome] = Salvo
@@ -1122,7 +1108,7 @@ function Settings.Restaurar()
         end
     end
 
-    if Save.Get(Ajustes.Tecla.Chave) == nil then
+    if Global.Get(Ajustes.Tecla.Chave, Ajustes.Tecla.Antiga) == nil then
         Settings.Atual.Tecla = Settings.Janela:GetMinimizeKey().Name
     end
 end
@@ -1133,9 +1119,11 @@ function Settings.Mudar(Nome, Valor)
         return
     end
 
+    local Ajuste = Ajustes[Nome]
+
     Settings.Atual[Nome] = Valor
-    Save.Set(Ajustes[Nome].Chave, Valor)
-    Ajustes[Nome].Aplicar(Valor)
+    Global.Set(Ajuste.Chave, Valor, Ajuste.Antiga)
+    Ajuste.Aplicar(Valor)
 end
 
 -- Volta tudo para o padrao
@@ -1149,43 +1137,6 @@ function Settings.Resetar()
     Settings.Mudar("Tecla", "RightShift")
 end
 
--- Atualiza a lista do dropdown de configs
-function Settings.AtualizarConfigs()
-    local Controle = Settings.Controles.Config
-
-    if not Controle then
-        return
-    end
-
-    Controle:SetValues(Salvar.Listar())
-    Controle:Set(Salvar.Config)
-end
-
--- Cria uma config nova com os valores atuais
-function Settings.CriarConfig()
-    if not Arquivos.Ok then
-        Aviso("Files not supported")
-        return
-    end
-
-    local Nome = Salvar.Limpar(Settings.Controles.NomeConfig:GetValue())
-
-    if Nome == "" then
-        Aviso("Type a config name")
-        return
-    end
-
-    Salvar.Config = Nome
-    Salvar.Gravar(true)
-
-    Settings.Atual.Config = Nome
-    Save.Set(Ajustes.Config.Chave, Nome)
-
-    Settings.Controles.NomeConfig:Clear()
-    Settings.AtualizarConfigs()
-    Aviso("Config created")
-end
-
 -- Grava agora
 function Settings.SalvarAgora()
     if not Arquivos.Ok then
@@ -1194,52 +1145,48 @@ function Settings.SalvarAgora()
     end
 
     if Salvar.Gravar(true) then
-        Settings.AtualizarConfigs()
-        Aviso("Config saved")
+        Aviso("Saved")
     end
 end
 
--- Le o arquivo e aplica no painel
+-- Le o arquivo do jogo e aplica no painel
 function Settings.CarregarAgora()
     if not Arquivos.Ok then
         Aviso("Files not supported")
         return
     end
 
-    local Existe, Achou = pcall(isfile, Salvar.Caminho(Salvar.Config))
+    local Existe, Achou = pcall(isfile, Salvar.Caminho())
 
     if not Existe or not Achou then
-        Aviso("Config not found")
+        Aviso("Nothing saved yet")
         return
     end
 
     Salvar.Carregar()
     Salvar.AplicarTodos()
-    Aviso("Config loaded")
+    Aviso("Loaded")
 end
 
--- Apaga a config selecionada e volta para a Default
-function Settings.ApagarConfig()
+-- Apaga o arquivo salvo deste jogo
+function Settings.ApagarSalvo()
     if not Arquivos.Ok or type(delfile) ~= "function" then
         Aviso("Files not supported")
         return
     end
 
-    local Caminho = Salvar.Caminho(Salvar.Config)
-    local Existe, Achou = pcall(isfile, Caminho)
+    local Existe, Achou = pcall(isfile, Salvar.Caminho())
 
     if not Existe or not Achou then
-        Aviso("Config not found")
+        Aviso("Nothing saved yet")
         return
     end
 
-    pcall(delfile, Caminho)
+    pcall(delfile, Salvar.Caminho())
 
-    Settings.Atual.Config = "Default"
-    Save.Set(Ajustes.Config.Chave, "Default")
-    Salvar.DefinirConfig("Default")
-    Settings.AtualizarConfigs()
-    Aviso("Config deleted")
+    Salvar.Dados = {}
+    Salvar.Ultimo = nil
+    Aviso("Deleted")
 end
 
 -- // Interface
@@ -1336,57 +1283,35 @@ function Settings.CriarIdioma(Aba)
     })
 end
 
--- Section Auto Save: pasta Ecohub/Places/<PlaceId>
+-- Section Auto Save: Ecohub/Places/<PlaceId>.json
 function Settings.CriarSalvar(Aba)
     local Secao = Aba:CreateSection("Auto Save")
 
     Settings.Controles.AutoSave = Secao:CreateToggle({
         title = "Auto Save",
-        description = "Saves every element automatically",
+        description = "Saves every element of this game",
         default = Settings.Atual.AutoSave,
         callback = function(Estado)
             Settings.Mudar("AutoSave", Estado)
         end
     })
 
-    Settings.Controles.Config = Secao:CreateDropdown({
-        title = "Config",
-        description = "Saved settings of this game",
-        values = Salvar.Listar(),
-        default = Salvar.Config,
-        callback = function(Valor)
-            Settings.Mudar("Config", Valor)
-        end
-    })
-
-    Settings.Controles.NomeConfig = Secao:CreateInput({
-        title = "Config name",
-        placeholder = "My config",
-        maxLength = 32
-    })
-
-    Secao:CreateButton({
-        title = "Create config",
-        description = "Creates a config with the current values",
-        callback = Settings.CriarConfig
-    })
-
     Secao:CreateButton({
         title = "Save now",
-        description = "Saves the current values right now",
+        description = "Saves this game right now",
         callback = Settings.SalvarAgora
     })
 
     Secao:CreateButton({
-        title = "Load config",
+        title = "Load saved",
         description = "Applies the saved values to the panel",
         callback = Settings.CarregarAgora
     })
 
     Secao:CreateButton({
-        title = "Delete config",
-        description = "Deletes the selected config",
-        callback = Settings.ApagarConfig
+        title = "Delete saved",
+        description = "Deletes the saved file of this game",
+        callback = Settings.ApagarSalvo
     })
 end
 
@@ -1433,15 +1358,17 @@ Settings.Registrar = Salvar.Registrar
 -- // Montar
 function Settings.Montar(Janela, Aba)
     Settings.Janela = Janela
+    Settings.Aba = Aba
     Settings.Atual = {}
     Settings.Controles = {}
 
+    Global.Carregar()
     Settings.Traduzir()
     Temas.Observar()
     Settings.Restaurar()
 
     -- O auto save precisa ligar antes das outras tabs serem criadas
-    Salvar.Iniciar(Janela, Settings.Atual.AutoSave, Settings.Atual.Config)
+    Salvar.Iniciar(Janela, Settings.Atual.AutoSave)
 
     Settings.CriarServidor(Aba)
     Settings.CriarTemas(Aba)

@@ -204,13 +204,14 @@ Elements.Register("Input", function(section, options)
     local fontMedium = Enum.Font.GothamMedium
 
     -- Tamanhos (um pouco maiores no celular)
+    -- O card (borda e espaço) já vem da lib, então aqui não tem padding extra
     local K = {
-        TITLE = MOBILE and 15 or 14,
+        TITLE = 13,
         TEXT = MOBILE and 14 or 13,
-        BOX_H = MOBILE and 34 or 28,
+        BOX_H = MOBILE and 32 or 26,
         BOX_W = tonumber(opt("width", "Width")) or (MOBILE and 140 or 160),
         GAP = 10,
-        PAD = 2,
+        PAD = 0,
     }
 
     -- Estado do elemento
